@@ -316,7 +316,7 @@ if "relayless_mesh_product" in args and not os.environ.get("TEST_NO_METRICS"):
 
     def test_cached_product_binaries_reuse_exact_matches_and_rebuild_on_mismatch(self):
         rustc_ver = "rustc 1.99.0 (fixture)\nhost: x86_64-unknown-linux-gnu\n"
-        self.executable("rustc", f'#!/bin/sh\nprintf "%s" "{rustc_ver}"\n')
+        fake_rustc = self.executable("rustc", f'#!/bin/sh\nprintf "%s" "{rustc_ver}"\n')
         (self.install / "bin").mkdir(parents=True)
         for name in ("htree", "git-remote-htree", "iris-drive-stack-fixture", "iris-chat-stack-fixture"):
             binary = self.install / "bin" / name
@@ -349,6 +349,7 @@ if "relayless_mesh_product" in args and not os.environ.get("TEST_NO_METRICS"):
         }
         (self.install / ".crates2.json").write_text(json.dumps(crates2))
         result = self.run_lab(
+            RUSTC=str(fake_rustc),
             IRIS_STACK_HTREE_VERSION="0.3.0",
             IRIS_STACK_DRIVE_REV=drive_rev,
             IRIS_STACK_CHAT_REV=new_chat_rev,
@@ -368,8 +369,9 @@ if "relayless_mesh_product" in args and not os.environ.get("TEST_NO_METRICS"):
 
         # Any compiler change invalidates all cached binaries and rebuilds everything.
         self.calls.unlink()
-        self.executable("rustc", '#!/bin/sh\nprintf "rustc 2.0.0 (different)\\n"\n')
+        fake_rustc = self.executable("rustc", '#!/bin/sh\nprintf "rustc 2.0.0 (different)\\n"\n')
         result = self.run_lab(
+            RUSTC=str(fake_rustc),
             IRIS_STACK_HTREE_VERSION="0.3.0",
             IRIS_STACK_DRIVE_REV=drive_rev,
             IRIS_STACK_CHAT_REV=old_chat_rev,

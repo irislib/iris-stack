@@ -86,7 +86,7 @@ defaults:
 
 jobs:
   cashu-service-payment:
-    if: ${{ github.event_name != 'workflow_call' }}
+    if: ${{ inputs.lab_rev == '' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

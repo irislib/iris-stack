@@ -50,7 +50,7 @@ class WorkflowContract(unittest.TestCase):
                 self.assertNotIn("rust-toolchain@", job)
                 for action in re.findall(r"uses: (\S+)", job):
                     self.assertRegex(action, r"^[\w./-]+@[0-9a-f]{40}$")
-        self.assertIn("if: ${{ github.event_name != 'workflow_call' }}", jobs["cashu-service-payment"])
+        self.assertIn("if: ${{ inputs.lab_rev == '' }}", jobs["cashu-service-payment"])
         self.assertIn("cargo test --locked --test cashu_payment_product -- --nocapture", jobs["cashu-service-payment"])
         product = jobs["chat-drive-hashtree"]
         self.assertIn("IRIS_STACK_RELEASE_GATE: '1'", product)
