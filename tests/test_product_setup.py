@@ -50,16 +50,60 @@ class WorkflowContract(unittest.TestCase):
                 self.assertNotIn("rust-toolchain@", job)
                 for action in re.findall(r"uses: (\S+)", job):
                     self.assertRegex(action, r"^[\w./-]+@[0-9a-f]{40}$")
+        self.assertIn("if: ${{ github.event_name != 'workflow_call' }}", jobs["cashu-service-payment"])
         self.assertIn("cargo test --locked --test cashu_payment_product -- --nocapture", jobs["cashu-service-payment"])
         product = jobs["chat-drive-hashtree"]
         self.assertIn("IRIS_STACK_RELEASE_GATE: '1'", product)
         for key in ("DRIVE_REV", "HTREE_VERSION", "HTREE_REV", "CHAT_REV"):
             self.assertIn("IRIS_STACK_" + key + ": ${{ inputs.", product)
         self.assertIn("run: scripts/product-lab.sh", product)
+        self.assertEqual(product.count("actions/cache/restore@"), 2)
+        self.assertEqual(product.count("actions/cache/save@"), 2)
+        self.assertIn("steps.cache-keys.outputs.compiler_id", product)
+        self.assertIn("steps.cache-keys.outputs.trusted_save == 'true'", product)
+        for cache_step in product.split("uses: actions/cache/")[1:]:
+            block = cache_step.split("\n      - name:", 1)[0]
+            self.assertNotIn("receipt.json", block)
+            self.assertNotIn("product-inputs.json", block)
+            self.assertNotIn("mesh-metrics.json", block)
         for filename in ("receipt.json", "product-inputs.json", "mesh-metrics.json"):
             self.assertIn("iris-stack/target/product-lab/" + filename, product)
         self.assertIn("name: iris-stack-product-gate", product)
         self.assertIn("name: iris-stack-product-diagnostics", product)
+
+        # Execute the actual cache-key script against synthetic setup receipts.
+        import textwrap
+        script = textwrap.dedent(
+            product.split("      - name: Compute input-bound cache keys\n", 1)[1]
+            .split("python3 - <<'PY'\n", 1)[1]
+            .split("\n          PY", 1)[0]
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "iris-product-inputs").mkdir()
+            (root / "iris-product-inputs/setup.json").write_text(json.dumps({
+                "sourceCommit": setup.SOURCE, "inputSHA256": setup.PINS,
+                "compilerReceiptSHA256": "c" * 64, "packages": {"pkg-config": "1.0"},
+            }))
+            cases = [
+                ("refs/heads/master", "master", "push", "0.3.0", "", "true", "ver-0.3.0"),
+                ("refs/heads/main", "main", "schedule", "", "a" * 40, "true", "rev-" + "a" * 40),
+                ("refs/tags/v2026.12.2", "main", "push", "0.3.0", "", "false", "ver-0.3.0"),
+                ("refs/pull/9/merge", "master", "pull_request", "0.3.0", "", "false", "ver-0.3.0"),
+            ]
+            for index, (ref, default_branch, event, htree_ver, htree_rev, expected_save, expected_htree) in enumerate(cases):
+                out = root / f"out-{index}"
+                env = {
+                    **os.environ,
+                    "RUNNER_TEMP": str(root), "GITHUB_OUTPUT": str(out),
+                    "GITHUB_REF": ref, "DEFAULT_BRANCH": default_branch, "GITHUB_EVENT_NAME": event,
+                    "IRIS_STACK_HTREE_VERSION": htree_ver, "IRIS_STACK_HTREE_REV": htree_rev,
+                }
+                subprocess.run(["python3", "-c", script], env=env, check=True)
+                parsed = dict(line.split("=", 1) for line in out.read_text().splitlines())
+                self.assertEqual(len(parsed["compiler_id"]), 24)
+                self.assertEqual(parsed["htree_pin"], expected_htree)
+                self.assertEqual(parsed["trusted_save"], expected_save)
 
 
     def test_native_ci_reuses_same_setup_and_preserves_all_target_tests(self):

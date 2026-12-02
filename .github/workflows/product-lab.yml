@@ -86,6 +86,7 @@ defaults:
 
 jobs:
   cashu-service-payment:
+    if: ${{ github.event_name != 'workflow_call' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -129,6 +130,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+      CARGO_INCREMENTAL: '0'
       IRIS_STACK_RELEASE_GATE: '1'
       IRIS_STACK_DRIVE_REV: ${{ inputs.drive_rev }}
       IRIS_STACK_HTREE_VERSION: ${{ inputs.htree_version }}
@@ -168,8 +172,83 @@ jobs:
             ${{ runner.temp }}/iris-product-inputs/rust/receipt.json
           if-no-files-found: warn
           retention-days: 14
+      - name: Compute input-bound cache keys
+        id: cache-keys
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          setup = json.loads((Path(os.environ["RUNNER_TEMP"]) / "iris-product-inputs/setup.json").read_text())
+          identity_payload = json.dumps({
+              "sourceCommit": setup["sourceCommit"],
+              "inputSHA256": setup["inputSHA256"],
+              "compilerReceiptSHA256": setup["compilerReceiptSHA256"],
+              "packages": setup["packages"],
+          }, sort_keys=True, separators=(",", ":")).encode()
+          compiler_id = hashlib.sha256(identity_payload).hexdigest()[:24]
+          htree_ver = os.environ.get("IRIS_STACK_HTREE_VERSION", "")
+          htree_rev = os.environ.get("IRIS_STACK_HTREE_REV", "")
+          htree_pin = f"ver-{htree_ver}" if htree_ver else f"rev-{htree_rev or '458702aada89c0629df9456df38fef9c3f8f6a61'}"
+          drive_pin = os.environ.get("IRIS_STACK_DRIVE_REV") or "82d1e21585287a8327fbe67053d90104bdb62dc2"
+          chat_pin = os.environ.get("IRIS_STACK_CHAT_REV") or "5f011a050a74356e715f5cf3055157f809efbf1e"
+          default_ref = f"refs/heads/{os.environ.get('DEFAULT_BRANCH', '')}"
+          trusted_save = (
+              os.environ.get("GITHUB_REF") == default_ref
+              and os.environ.get("GITHUB_EVENT_NAME") in ("push", "workflow_dispatch", "schedule", "workflow_call")
+          )
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"compiler_id={compiler_id}\n")
+              out.write(f"htree_pin={htree_pin}\n")
+              out.write(f"drive_pin={drive_pin}\n")
+              out.write(f"chat_pin={chat_pin}\n")
+              out.write(f"trusted_save={'true' if trusted_save else 'false'}\n")
+          PY
+      - name: Restore compiled product binaries
+        id: products-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            iris-stack/target/product-lab/bin
+            iris-stack/target/product-lab/.crates.toml
+            iris-stack/target/product-lab/.crates2.json
+          key: iris-stack-products-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.cache-keys.outputs.compiler_id }}-${{ steps.cache-keys.outputs.htree_pin }}-${{ steps.cache-keys.outputs.drive_pin }}-${{ steps.cache-keys.outputs.chat_pin }}
+          restore-keys: |
+            iris-stack-products-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.cache-keys.outputs.compiler_id }}-${{ steps.cache-keys.outputs.htree_pin }}-${{ steps.cache-keys.outputs.drive_pin }}-
+            iris-stack-products-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.cache-keys.outputs.compiler_id }}-${{ steps.cache-keys.outputs.htree_pin }}-
+            iris-stack-products-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.cache-keys.outputs.compiler_id }}-
+      - name: Restore lab Cargo build cache
+        id: lab-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            iris-stack/target/debug
+          key: iris-stack-lab-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.cache-keys.outputs.compiler_id }}-${{ hashFiles('iris-stack/Cargo.lock') }}
+          restore-keys: |
+            iris-stack-lab-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.cache-keys.outputs.compiler_id }}-
       - name: Run released product process gate
         run: scripts/product-lab.sh
+      - name: Save compiled product binaries on default branch
+        if: ${{ !cancelled() && steps.cache-keys.outputs.trusted_save == 'true' && steps.products-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            iris-stack/target/product-lab/bin
+            iris-stack/target/product-lab/.crates.toml
+            iris-stack/target/product-lab/.crates2.json
+          key: ${{ steps.products-cache.outputs.cache-primary-key }}
+      - name: Save lab Cargo build cache on default branch
+        if: ${{ !cancelled() && steps.cache-keys.outputs.trusted_save == 'true' && steps.lab-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            iris-stack/target/debug
+          key: ${{ steps.lab-cache.outputs.cache-primary-key }}
       - name: Retain exact product provenance and resource measurements
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

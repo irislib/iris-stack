@@ -314,6 +314,70 @@ if "relayless_mesh_product" in args and not os.environ.get("TEST_NO_METRICS"):
             self.assertNotEqual(result.returncode, 0)
             self.assertFalse((self.install / "receipt.json").exists())
 
+    def test_cached_product_binaries_reuse_exact_matches_and_rebuild_on_mismatch(self):
+        rustc_ver = "rustc 1.99.0 (fixture)\nhost: x86_64-unknown-linux-gnu\n"
+        self.executable("rustc", f'#!/bin/sh\nprintf "%s" "{rustc_ver}"\n')
+        (self.install / "bin").mkdir(parents=True)
+        for name in ("htree", "git-remote-htree", "iris-drive-stack-fixture", "iris-chat-stack-fixture"):
+            binary = self.install / "bin" / name
+            binary.write_text("#!/bin/sh\n# cached\nexit 0\n")
+            binary.chmod(0o755)
+        drive_rev = "82d1e21585287a8327fbe67053d90104bdb62dc2"
+        old_chat_rev = "1" * 40
+        new_chat_rev = "2" * 40
+        crates2 = {
+            "installs": {
+                "hashtree-cli 0.3.0 (registry+https://github.com/rust-lang/crates.io-index)": {
+                    "bins": ["htree", "git-remote-htree"],
+                    "features": ["fips-webrtc", "git-remote-wrapper"],
+                    "all_features": False, "no_default_features": False,
+                    "profile": "release", "rustc": rustc_ver,
+                },
+                f"iris-drive-core 0.1.40 (git+htree://npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-drive?rev={drive_rev}#{drive_rev})": {
+                    "bins": ["iris-drive-stack-fixture"],
+                    "features": ["stack-fixture"],
+                    "all_features": False, "no_default_features": False,
+                    "profile": "release", "rustc": rustc_ver,
+                },
+                f"iris-chat 0.1.71 (git+https://github.com/irislib/iris-chat-rs?rev={old_chat_rev}#{old_chat_rev})": {
+                    "bins": ["iris-chat-stack-fixture"],
+                    "features": ["stack-fixture"],
+                    "all_features": False, "no_default_features": False,
+                    "profile": "release", "rustc": rustc_ver,
+                },
+            }
+        }
+        (self.install / ".crates2.json").write_text(json.dumps(crates2))
+        result = self.run_lab(
+            IRIS_STACK_HTREE_VERSION="0.3.0",
+            IRIS_STACK_DRIVE_REV=drive_rev,
+            IRIS_STACK_CHAT_REV=new_chat_rev,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        installs = [cmd for cmd in self.commands() if cmd[0] == "install"]
+        # Exact hashtree + drive matches are reused; only the changed chat rev rebuilds.
+        self.assertEqual([cmd[-1] for cmd in installs], ["iris-chat"])
+        self.assertIn("--force", installs[0])
+        self.assertEqual(installs[0][installs[0].index("--rev") + 1], new_chat_rev)
+        receipt = json.loads((self.install / "receipt.json").read_text())
+        self.assertEqual(receipt["products"]["hashtree"]["version"], "0.3.0")
+        self.assertEqual(receipt["products"]["drive"]["rev"], drive_rev)
+        self.assertEqual(receipt["products"]["chat"]["rev"], new_chat_rev)
+        self.assertEqual(receipt["products"]["drive"]["sha256"],
+                         hashlib.sha256((self.install / "bin/iris-drive-stack-fixture").read_bytes()).hexdigest())
+
+        # Any compiler change invalidates all cached binaries and rebuilds everything.
+        self.calls.unlink()
+        self.executable("rustc", '#!/bin/sh\nprintf "rustc 2.0.0 (different)\\n"\n')
+        result = self.run_lab(
+            IRIS_STACK_HTREE_VERSION="0.3.0",
+            IRIS_STACK_DRIVE_REV=drive_rev,
+            IRIS_STACK_CHAT_REV=old_chat_rev,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        installs = [cmd for cmd in self.commands() if cmd[0] == "install"]
+        self.assertEqual([cmd[-1] for cmd in installs], ["hashtree-cli", "iris-drive-core", "iris-chat"])
+
 
 if __name__ == "__main__":
     unittest.main()

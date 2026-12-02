@@ -28,6 +28,69 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def current_rustc_version(env):
+    try:
+        return subprocess.check_output(
+            [env.get("RUSTC", "rustc"), "-Vv"], env=env, text=True, timeout=30
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def source_matches(source_spec, version, product_provenance):
+    if "version" in product_provenance:
+        return (
+            version == product_provenance["version"]
+            and source_spec == "registry+https://github.com/rust-lang/crates.io-index"
+        )
+    expected_prefix = f"git+{product_provenance['source']}"
+    expected_suffix = f"#{product_provenance['rev']}"
+    if not (source_spec.startswith(expected_prefix) and source_spec.endswith(expected_suffix)):
+        return False
+    middle = source_spec[len(expected_prefix):-len(expected_suffix)]
+    return middle == "" or middle == f"?rev={product_provenance['rev']}"
+
+
+def cached_install_matches(install, package, features, binaries, product_provenance, rustc_version):
+    if not rustc_version:
+        return False
+    metadata_path = install / ".crates2.json"
+    if not metadata_path.is_file() or metadata_path.is_symlink():
+        return False
+    try:
+        installs = json.loads(metadata_path.read_text()).get("installs", {})
+    except (OSError, ValueError, AttributeError):
+        return False
+    if not isinstance(installs, dict):
+        return False
+    expected_features = {item for item in features.split(",") if item}
+    for key, meta in installs.items():
+        if not isinstance(meta, dict):
+            continue
+        match = re.fullmatch(r"(\S+) (\S+) \((.+)\)", key)
+        if not match:
+            continue
+        pkg, ver, src = match.groups()
+        if pkg != package or not source_matches(src, ver, product_provenance):
+            continue
+        if meta.get("rustc") != rustc_version:
+            continue
+        if meta.get("profile") != "release" or meta.get("all_features") or meta.get("no_default_features"):
+            continue
+        if set(meta.get("features") or []) != expected_features:
+            continue
+        if not set(binaries).issubset(set(meta.get("bins") or [])):
+            continue
+        if all(
+            (install / "bin" / item).is_file()
+            and not (install / "bin" / item).is_symlink()
+            and os.access(install / "bin" / item, os.X_OK)
+            for item in binaries
+        ):
+            return True
+    return False
+
+
 def main():
     env = os.environ.copy()
     install = Path(env.get("IRIS_STACK_PRODUCT_INSTALL_ROOT", ROOT / "target/product-lab")).resolve()
@@ -75,24 +138,36 @@ def main():
                     "--test", "chat_drive_htree_product", "--test", "relayless_mesh_product",
                     "--no-run"], cwd=ROOT, check=True, env=env)
     env["PATH"] = str(install / "bin") + os.pathsep + env["PATH"]
+    rustc_version = current_rustc_version(env) if (install / ".crates2.json").is_file() else ""
     products = {}
     provenance = {"schema_version": 1, "lab_revision": lab_revision,
                   "lab_worktree_clean": not dirty, "release_gate": release, "products": products}
     for name, package, features, binaries, binary_key, binary, product_provenance in plans:
         if not binary:
-            if product_provenance["source"].startswith("htree://") and not (install / "bin/git-remote-htree").is_file():
-                subprocess.run(["cargo", "install", "--locked", "--root", str(install), "--version", "=0.3.0", "--bin", "git-remote-htree", "git-remote-htree"], check=True, env=env)
-            command = ["cargo", "install", "--locked", "--root", str(install)]
-            command += (["--version", "=" + product_provenance["version"]] if "version" in product_provenance else ["--git", product_provenance["source"], "--rev", product_provenance["rev"]])
-            command += ["--features", features]
-            for item in binaries:
-                command += ["--bin", item]
-            command.append(package)
-            install_env = {**env, "CARGO_NET_GIT_FETCH_WITH_CLI": "true"}
-            if product_provenance["source"].startswith("htree://"):
-                # Locate the public source announcement without changing product runtime relays.
-                install_env["NOSTR_RELAYS"] = "wss://relay.damus.io,wss://relay.primal.net,wss://temp.iris.to,wss://relay.snort.social"
-            subprocess.run(command, check=True, env=install_env)
+            if cached_install_matches(install, package, features, binaries, product_provenance, rustc_version):
+                print(f"Reusing cached {package} binary from {install / 'bin'}")
+            else:
+                had_existing = False
+                for item in binaries:
+                    existing_bin = install / "bin" / item
+                    if existing_bin.exists() or existing_bin.is_symlink():
+                        existing_bin.unlink()
+                        had_existing = True
+                if product_provenance["source"].startswith("htree://") and not (install / "bin/git-remote-htree").is_file():
+                    subprocess.run(["cargo", "install", "--locked", "--root", str(install), "--version", "=0.3.0", "--bin", "git-remote-htree", "git-remote-htree"], check=True, env=env)
+                command = ["cargo", "install", "--locked", "--root", str(install)]
+                if had_existing:
+                    command.append("--force")
+                command += (["--version", "=" + product_provenance["version"]] if "version" in product_provenance else ["--git", product_provenance["source"], "--rev", product_provenance["rev"]])
+                command += ["--features", features]
+                for item in binaries:
+                    command += ["--bin", item]
+                command.append(package)
+                install_env = {**env, "CARGO_NET_GIT_FETCH_WITH_CLI": "true"}
+                if product_provenance["source"].startswith("htree://"):
+                    # Locate the public source announcement without changing product runtime relays.
+                    install_env["NOSTR_RELAYS"] = "wss://relay.damus.io,wss://relay.primal.net,wss://temp.iris.to,wss://relay.snort.social"
+                subprocess.run(command, check=True, env=install_env)
             binary = str(install / "bin" / binaries[0])
         require(os.access(binary, os.X_OK), f"Product binary is not executable: {binary}")
         env[binary_key] = str(Path(binary).resolve())
