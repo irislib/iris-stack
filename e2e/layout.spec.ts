@@ -11,7 +11,13 @@ test('phone readers can see the introduction and reach the index without scripts
     await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
     const intro = page.locator('article > p').first();
     await expect(intro).toBeInViewport();
-    await expect(intro).toContainText('Iris Stack combines identity and naming with Nostr and social-graph filtering');
+    await expect(intro).toContainText('Iris Stack lets apps combine open building blocks');
+    const capabilities = page.locator('article > ul').first().locator('li > a');
+    await expect(capabilities).toHaveCount(6);
+    for (const link of await capabilities.all()) {
+      const href = await link.getAttribute('href');
+      await expect(page.locator(`article ${href}`)).toHaveCount(1);
+    }
     await expect(page.getByRole('link', { name: 'Decentralize everything' })).toHaveAttribute('href', './decentralize/');
     await page.getByRole('link', { name: 'Contents', exact: true }).click();
     await expect(page.locator('#table-of-contents')).toBeInViewport();

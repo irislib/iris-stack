@@ -193,12 +193,6 @@ aside a:focus-visible {
   text-wrap: pretty;
 }
 
-.markdown h1 + h2 + p + p {
-  margin-block: 24px;
-  padding-left: 18px;
-  border-left: 2px solid var(--line);
-}
-
 .app-catalog {
   display: grid;
   grid-template-columns: 1.35fr 1fr;
@@ -266,8 +260,13 @@ aside a:focus-visible {
   max-width: 72ch;
 }
 
+.markdown ul,
+.markdown ol {
+  padding-left: 1.35em;
+}
+
 .markdown li + li {
-  margin-top: 6px;
+  margin-top: 7px;
 }
 
 .markdown strong {
@@ -280,6 +279,10 @@ aside a:focus-visible {
   font-weight: 550;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+}
+
+.markdown a strong {
+  color: inherit;
 }
 
 .markdown code {
@@ -351,6 +354,14 @@ aside a:focus-visible {
   margin: 24px 0;
   padding-left: 18px;
   border-left: 2px solid var(--line);
+}
+
+.markdown blockquote > p:first-child {
+  margin-top: 0;
+}
+
+.markdown blockquote > p:last-child {
+  margin-bottom: 0;
 }
 
 footer {
