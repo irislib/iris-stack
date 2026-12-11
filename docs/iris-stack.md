@@ -2,16 +2,22 @@
 
 ## A Freedom Tech Toolkit
 
-Iris Stack combines **identity and naming** with Nostr and social-graph filtering;
-**payments** with Bitcoin, Lightning, and Cashu; **listings, search indexes, and
-markets** with Nostr, `hashtree-nostr`, and `hashtree-index`; **private messaging**
-with `nostr-double-ratchet`; **networking** with FIPS; and **storage and content
-delivery** with Hashtree. Communication and
-viewer-local social trust connect these capabilities into applications.
+Iris Stack lets apps exchange messages, payments, and files without a shared
+platform account. Each person chooses whom to trust.
 
-For a compact map and familiar alternatives, see
-[Decentralize everything](../site/decentralize/index.html). This guide covers the architecture,
-ownership boundaries, and product integrations behind that map.
+<nav class="capabilities" aria-label="Explore the stack">
+
+- [Identity and naming](#identity) Nostr and social graphs
+- [Payments](#payments) Bitcoin, Lightning, and Cashu
+- [Listings, search, and markets](#listings-search-and-markets) Nostr and Hashtree indexes
+- [Private messaging](#private-conversations) Nostr Double Ratchet
+- [Networking](#connectivity) FIPS and reliable streams
+- [Storage and content delivery](#verifiable-content-and-indexes) Hashtree files and directories
+
+</nav>
+
+Compare these tools with familiar services in
+[Decentralize everything](../site/decentralize/index.html).
 
 The FIPS connectivity layer can
 use carrier adapters at multiple layers: Ethernet, Bluetooth LE, UDP, TCP,

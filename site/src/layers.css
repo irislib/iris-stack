@@ -1,0 +1,59 @@
+/* Each capability keeps its symbol and color in the guide and the comparison. */
+.identity, .capabilities li:has(> a[href="#identity"]) {
+  --symbol: url("./assets/identity.svg");
+  --row-color: light-dark(#7148c1, #b397f0);
+}
+
+.naming {
+  --symbol: url("./assets/naming.svg");
+  --row-color: light-dark(#7148c1, #b397f0);
+}
+
+.payments, .capabilities li:has(> a[href="#payments"]) {
+  --symbol: url("./assets/payments.svg");
+  --row-color: light-dark(#995e08, #e1b665);
+}
+
+.markets, .capabilities li:has(> a[href="#listings-search-and-markets"]) {
+  --symbol: url("./assets/markets.svg");
+  --row-color: light-dark(#ad4769, #e694af);
+}
+
+.messaging, .capabilities li:has(> a[href="#private-conversations"]) {
+  --symbol: url("./assets/messaging.svg");
+  --row-color: light-dark(#397a86, #8ac9d0);
+}
+
+.networking, .capabilities li:has(> a[href="#connectivity"]) {
+  --symbol: url("./assets/network.svg");
+  --row-color: light-dark(#386bc4, #87adf5);
+}
+
+.storage, .capabilities li:has(> a[href="#verifiable-content-and-indexes"]) {
+  --symbol: url("./assets/storage.svg");
+  --row-color: light-dark(#2d7c61, #78c5aa);
+}
+
+.layer, .capabilities li {
+  --icon-size: 2.5rem;
+  position: relative;
+  padding-inline-start: calc(var(--icon-size) + 0.9rem);
+}
+
+.layer::before, .layer::after,
+.capabilities li::before, .capabilities li::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--icon-size);
+  height: var(--icon-size);
+  border-radius: 28%;
+  background: color-mix(in srgb, var(--row-color) 10%, transparent);
+}
+
+.layer::after, .capabilities li::after {
+  background: var(--row-color);
+  mask: var(--symbol) center / 52% no-repeat;
+}
