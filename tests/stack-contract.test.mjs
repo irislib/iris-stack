@@ -103,7 +103,7 @@ test('reusable product gate checks out the pinned lab and retains measured prove
   assert.equal(productWorkflow.match(/ref: \$\{\{ env.IRIS_STACK_LAB_REV \}\}/g).length, 2);
   assert.match(productWorkflow, /IRIS_STACK_RELEASE_GATE: '1'/);
   assert.match(productWorkflow, /IRIS_STACK_HTREE_REV: \$\{\{ inputs.htree_rev \}\}/);
-  assert.match(productWorkflow, /path: target\/product-lab\/receipt.json/);
+  assert.match(productWorkflow, /path: iris-stack\/target\/product-lab\/receipt\.json/);
   assert.match(productWorkflow, /if-no-files-found: error/);
   assert.doesNotMatch(productWorkflow, /continue-on-error:/);
   assert.match(nativeWorkflow, /python3 tests\/test_product_lab.py/);

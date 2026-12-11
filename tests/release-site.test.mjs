@@ -151,6 +151,7 @@ test('builds and tests one root dist before publishing and deploying it', () => 
 });
 
 test('runs native Hashtree publish before Cloudflare after dist tests', async () => {
+  process.env.HTREE_BIN = '/tmp/htree-test-bin';
   let activeReleaseSteps = 0;
   let maxActiveReleaseSteps = 0;
   const calls = [];
@@ -208,7 +209,7 @@ test('runs native Hashtree publish before Cloudflare after dist tests', async ()
   assert.equal(result.workerName, 'iris-stack');
   assert.equal(result.verified, true);
   assert.deepEqual(result.domains, ['stack.iris.to']);
-  assert.equal(verificationStep.command[0], 'htree');
+  assert.equal(verificationStep.command[0], process.env.HTREE_BIN);
   assert(verificationStep.command.includes('nhash1ace'));
   assert(verificationStep.command.includes('get'));
   assert.match(verificationStep.env.HTREE_CONFIG_DIR, /iris-stack-site-verify-/);

@@ -361,9 +361,11 @@ Wrangler 4.112.0 from the project lockfile and rejects a different installed
 version. The same build serves `stack.iris.to` and `decentralize.iris.to`.
 
 `pnpm run release:site` accepts only `hashtree-cli` 0.2.100, either from `PATH`
-or from an explicit executable `HTREE_BIN`. After the portable build and tests,
-Hashtree publication and Cloudflare deployment run independently. Once the
-publisher emits an immutable `nhash`, the release script uses a fresh
+or from an explicit executable `HTREE_BIN`. Set `IRIS_NATIVE_RELEASE_GATE` to
+the absolute path of the pinned Iris Sites gate. After the portable build and
+tests, the gate checks both pages in a fresh Iris Drive profile before publishing
+the Hashtree tree. Cloudflare deployment follows publication. The release script
+then uses the immutable `nhash` with a fresh
 `HTREE_CONFIG_DIR` and data directory to retrieve it and compares every path
 and file byte with `dist`.
 
