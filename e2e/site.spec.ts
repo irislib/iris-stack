@@ -1,5 +1,26 @@
 import { expect, test } from '@playwright/test';
 
+test('the complete guide works without JavaScript on desktop and mobile', async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  try {
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/');
+      await expect(page.getByRole('heading', { level: 1, name: 'Iris Stack' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Product page' }).first()).toHaveAttribute('href', 'https://irischat.org/');
+      const target = page.locator('#table-of-contents a[href="#hashtree-files-directories-and-routes"]');
+      await expect(target).toBeVisible();
+      await target.click();
+      await expect(page).toHaveURL(/#hashtree-files-directories-and-routes$/);
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+    }
+  } finally {
+    await context.close();
+  }
+});
+
 test('renders the public architecture Markdown', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));

@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -14,11 +15,47 @@ import {
 import {
   configFor as workerAssetsConfigFor,
   parseArgs as parseWorkerAssetsArgs,
+  wranglerCommandFor,
 } from '../scripts/deploy-worker-assets.mjs';
 import { resolveHtreeCommand } from '../scripts/hashtreePaths.mjs';
 import staticAssetsWorker from '../scripts/https-static-assets-worker.mjs';
 
 const originalHtreeBin = process.env.HTREE_BIN;
+
+const originalNativeGate = process.env.IRIS_NATIVE_RELEASE_GATE;
+test.beforeEach(() => { process.env.IRIS_NATIVE_RELEASE_GATE = fileURLToPath(import.meta.url); });
+test.afterEach(() => {
+  if (originalNativeGate === undefined) delete process.env.IRIS_NATIVE_RELEASE_GATE;
+  else process.env.IRIS_NATIVE_RELEASE_GATE = originalNativeGate;
+});
+
+test('deploys with the lockfile-installed Wrangler instead of downloading a CLI', () => {
+  assert.deepEqual(wranglerCommandFor({ wranglerVersion: '4.112.0', routes: [], domains: ['stack.iris.to', 'decentralize.iris.to'] }, 'worker.json'), [
+    'pnpm', 'exec', 'wrangler', 'deploy', '--config', 'worker.json', '--keep-vars',
+    '--domain', 'stack.iris.to', '--domain', 'decentralize.iris.to',
+  ]);
+});
+
+test('serves the overview on its own domain without changing stack or asset paths', async () => {
+  for (const [input, expected] of [
+    ['https://decentralize.iris.to/', 'https://decentralize.iris.to/decentralize/'],
+    ['https://decentralize.iris.to/index.html?from=iris', 'https://decentralize.iris.to/decentralize/?from=iris'],
+    ['https://decentralize.iris.to/assets/overview.css', 'https://decentralize.iris.to/assets/overview.css'],
+    ['https://decentralize.iris.to/robots.txt', 'https://decentralize.iris.to/decentralize/robots.txt'],
+    ['https://decentralize.iris.to/sitemap.xml', 'https://decentralize.iris.to/decentralize/sitemap.xml'],
+    ['https://stack.iris.to/robots.txt', 'https://stack.iris.to/robots.txt'],
+    ['https://stack.iris.to/sitemap.xml', 'https://stack.iris.to/sitemap.xml'],
+    ['https://stack.iris.to/', 'https://stack.iris.to/'],
+    ['https://stack.iris.to/decentralize/', 'https://stack.iris.to/decentralize/'],
+  ]) {
+    let fetched;
+    const response = await staticAssetsWorker.fetch(new Request(input), {
+      ASSETS: { fetch: (request) => { fetched = request.url; return new Response('page'); } },
+    });
+    assert.equal(fetched, expected);
+    assert.equal(await response.text(), 'page');
+  }
+});
 
 function restoreEnv(name, value) {
   if (value === undefined) {
@@ -32,13 +69,13 @@ test.afterEach(() => {
   restoreEnv('HTREE_BIN', originalHtreeBin);
 });
 
-test('defaults to the stack.iris.to Worker custom domain and Hashtree site ref', () => {
+test('defaults to both Iris overview domains and the shared Hashtree site ref', () => {
   const parsed = parseArgs([], {});
 
   assert.equal(parsed.workerName, 'iris-stack');
   assert.equal(parsed.treeName, 'iris-stack-site');
   assert.deepEqual(parsed.routes, []);
-  assert.deepEqual(parsed.domains, ['stack.iris.to']);
+  assert.deepEqual(parsed.domains, ['stack.iris.to', 'decentralize.iris.to']);
 });
 
 test('publishes through an isolated Hashtree release store', () => {
@@ -82,14 +119,18 @@ test('builds and tests one root dist before publishing and deploying it', () => 
   );
   assert.deepEqual(plan.steps[0].command, ['htree', '--version']);
   assert.deepEqual(plan.steps[1].command, ['pnpm', 'run', 'build']);
-  assert.deepEqual(plan.steps[2].command, ['node', '--test', 'tests/portable-build.test.mjs']);
+  assert.deepEqual(plan.steps[2].command, ['node', '--test', 'tests/portable-build.test.mjs', 'tests/discovery-build.test.mjs']);
   assert.deepEqual(plan.steps[3].command, ['node', './scripts/portable-smoke.mjs']);
   assert.equal(plan.steps[0].cwd, plan.repoRoot);
   assert.equal(plan.steps[1].cwd, plan.repoRoot);
   assert.equal(plan.steps[2].cwd, plan.repoRoot);
   assert.equal(plan.steps[3].cwd, plan.repoRoot);
   assert.equal(plan.steps[4].cwd, plan.distDir);
-  assert.deepEqual(plan.steps[4].command, ['htree', 'add', '.', '--publish', 'iris-stack-site']);
+  assert.deepEqual(plan.steps[4].command, [
+    process.execPath, fileURLToPath(import.meta.url),
+    '--dist', plan.distDir, '--tree', 'iris-stack-site', '--htree', 'htree',
+    '--entry', '/', '--entry', '/decentralize/index.html',
+  ]);
   assert.deepEqual(plan.steps[5].command, [
     'node',
     './scripts/deploy-worker-assets.mjs',
@@ -109,7 +150,7 @@ test('builds and tests one root dist before publishing and deploying it', () => 
   assert.equal(plan.steps[5].cwd, plan.repoRoot);
 });
 
-test('runs Hashtree publish and Cloudflare deploy in parallel only after dist tests', async () => {
+test('runs native Hashtree publish before Cloudflare after dist tests', async () => {
   let activeReleaseSteps = 0;
   let maxActiveReleaseSteps = 0;
   const calls = [];
@@ -159,7 +200,7 @@ test('runs Hashtree publish and Cloudflare deploy in parallel only after dist te
     'deploy',
     'verify-publish',
   ]);
-  assert.equal(maxActiveReleaseSteps, 2);
+  assert.equal(maxActiveReleaseSteps, 1);
   assert.deepEqual(result.publish, {
     nhash: 'nhash1ace',
     publishedRef: 'npub1example/iris-stack-site',

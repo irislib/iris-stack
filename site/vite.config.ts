@@ -18,12 +18,10 @@ function portableHtmlPlugin(): Plugin {
   return {
     name: 'portable-html',
     async closeBundle() {
-      const indexPath = resolve(siteDir, '..', 'dist', 'index.html');
-      try {
+      for (const entry of ['index.html', 'decentralize/index.html']) {
+        const indexPath = resolve(siteDir, '..', 'dist', entry);
         const html = await readFile(indexPath, 'utf8');
         await writeFile(indexPath, sanitizePortableHtml(html), 'utf8');
-      } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
       }
     },
   };
@@ -38,6 +36,12 @@ export default defineConfig({
     emptyOutDir: true,
     modulePreload: false,
     reportCompressedSize: true,
+    rollupOptions: {
+      input: {
+        stack: resolve(siteDir, 'index.html'),
+        decentralize: resolve(siteDir, 'decentralize/index.html'),
+      },
+    },
   },
   server: {
     port: 5179,

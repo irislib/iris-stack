@@ -2,8 +2,18 @@
 
 ## A Freedom Tech Toolkit
 
-Iris Stack is a modular, permissionless stack for identity, communication,
-connectivity, storage, social trust, and money. Its FIPS connectivity layer can
+Iris Stack combines **identity and naming** with Nostr and social-graph filtering;
+**payments** with Bitcoin, Lightning, and Cashu; **listings, search indexes, and
+markets** with Nostr, `hashtree-nostr`, and `hashtree-index`; **private messaging**
+with `nostr-double-ratchet`; **networking** with FIPS; and **storage and content
+delivery** with Hashtree. Communication and
+viewer-local social trust connect these capabilities into applications.
+
+For a compact map and familiar alternatives, see
+[Decentralize everything](../site/decentralize/index.html). This guide covers the architecture,
+ownership boundaries, and product integrations behind that map.
+
+The FIPS connectivity layer can
 use carrier adapters at multiple layers: Ethernet, Bluetooth LE, UDP, TCP,
 WebRTC, Tor, or relays. Nostr provides
 portable signed identity and publish-subscribe messaging; Hashtree verifies
@@ -25,14 +35,15 @@ applications. Nostr identity and payments cross every layer.
 | Position | Component | Role | Replaces |
 | --- | --- | --- | --- |
 | [Identity](#nostr-identity-and-signed-events) | [Nostr](https://github.com/nostr-protocol/nips) | Portable public-key identity and signed event format | Platform account, email address, phone number, domain name, or TLS certificate as identity |
+| [Naming](#naming-and-lookups) | Nostr lookups and `nostr-social-graph` | Resolve names to identities using the viewer's social context | DNS's name-discovery role |
 | [1 · datagrams](#fips-authenticated-datagrams) | [FIPS](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/fips) | Authenticated datagrams addressed by self-generated public keys, encrypted links, carrier adapters, discovery, routing, and admission | Hierarchically allocated or location-dependent addressing (domain names and IP addresses), plus transport-specific authentication and routing |
 | [2 · streams](#reliable-streams-with-fips-tcp) | [`fips-tcp`](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/fips-tcp) | Reliable ordered delivery over FIPS | TCP streams bound to IP endpoints |
 | [3a · publish-subscribe](#nostr-pubsub-publish-subscribe) | [`nostr-pubsub`](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-pubsub) | Subscriptions, signed-event exchange, deduplication, source selection, and real-time policy | Central message broker |
 | [3b · private conversations](#nostr-double-ratchet) | [`nostr-double-ratchet`](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-double-ratchet) | End-to-end encrypted 1:1 and group Nostr events, multi-device sessions, and asynchronous delivery | Platform messaging service or always-online encrypted connection |
 | [3c · content](#hashtree-files-directories-and-routes) | [Hashtree](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree) | Hash-addressed files and directories, verification, caching, content routing, apps, releases, history, and Git data | Origin server, CDN, or cloud store as content authority |
-| [4a · indexes](#hashtree-indexes-for-large-datasets) | [`@hashtree/index`](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree/ts/packages/hashtree-index) and [`@hashtree/collection`](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree/ts/packages/hashtree-collection) | Immutable B-trees, canonical records, derived search roots, collection manifests, and local or federated reads | Central database, search service, relay index, or platform API |
+| [4a · listings and indexes](#listings-search-and-markets) | Nostr, `hashtree-nostr`, `hashtree-index`, and `@hashtree/collection` | Signed listings, portable event indexes, searchable collections, and local or federated reads | A platform-owned catalog, relay index, or search API as the only source |
 | [4b · social context](#social-graph-as-local-policy) | [`nostr-social-graph`](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-social-graph) | Graph traversal, fact events, viewer-local naming, moderation, reputation, and resource-policy inputs | Central profile, ACL, moderation, or reputation database |
-| [Payments](#payments) | [`cashu-service`](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/cashu-service) | Bounded credit, token transfer, useful-service accounting, and settlement adapters | Credit-card processor or platform balance |
+| [Payments](#payments) | Bitcoin, Lightning, Cashu, and `cashu-service` | Settlement, fast payments, ecash, and bounded service credit | Payment-processor accounts and closed platform balances |
 | [5 · applications](#products) | Products | User experience, authorization, durable state, economics, and explicit outbound peers | Single platform as identity, policy, and egress authority |
 
 ## 2. Identity
@@ -64,6 +75,20 @@ associate a replacement key with the same UUID, preserving the identity.
 | --- | --- |
 | [Iris Chat](https://chat.iris.to/) | Uses Nostr identities and owner-signed AppKeys roster fact snapshots to authorize and synchronize linked devices. |
 | [Iris Contacts](https://contacts.iris.to/) | Keeps one UUID subject for a contact while `name`, `controls`, and other signed facts describe names, keys, and relationships that may change. |
+
+### 2.3 Naming and lookups
+
+Applications can use Nostr profile and fact lookups to resolve a human-readable
+name to a public key or UUID identity. [`nostr-social-graph`](https://github.com/mmalmi/nostr-social-graph)
+filters candidate results using follows, graph distance, mutes, and the viewer's
+chosen trust policy. The application fetches and verifies the signed records;
+the graph supplies the social context for accepting them.
+
+This fills DNS's name-discovery role for the stack. Once an identity is selected,
+FIPS can address its peer key, and signed Hashtree references can identify its
+published content. Names are contextual and can have multiple matches; keys and
+content hashes remain the stable references. This is an application naming
+layer, not a globally unique domain namespace or a DNS-compatible resolver.
 
 ## 3. Connectivity
 
@@ -229,6 +254,10 @@ announces content; Hashtree routes carry the file and directory data.
 
 ### 6.2 Hashtree indexes for large datasets
 
+- [`hashtree-index`](https://docs.rs/hashtree-index/latest/hashtree_index/)
+  provides content-addressed B-tree and search indexes in Rust.
+- [`hashtree-nostr`](https://docs.rs/hashtree-nostr/latest/hashtree_nostr/)
+  stores and indexes Nostr events on Hashtree, retaining their signed authorship.
 - [`@hashtree/index`](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree/ts/packages/hashtree-index)
   stores immutable B-trees for exact, range, prefix, and lightweight text
   queries over a content root.
@@ -271,6 +300,47 @@ with relay, Blossom, and HTTPS compatibility routes available.
 | [Iris Drive](https://getdrive.iris.to/) | Fetches verified files from a local cache, nearby peer, or remote provider, and serves Hashtree apps from isolated local origins. |
 | [Iris Audio](https://audio.iris.to/) | Queries shared song, artist, and album collection/search roots directly from the browser. |
 | [Iris Sites](https://apps.iris.to/) | Catalogs and launches web apps whose signed roots identify versions and whose Hashtree hashes verify the bytes. |
+
+### 6.4 Listings, search, and markets
+
+Listings describe what an author offers: a product, file, app, song, or service.
+Nostr gives them signed authorship. `hashtree-nostr` makes event collections
+portable, and `hashtree-index` supplies queryable indexes over content-addressed
+data. Hashtree distributes the underlying files; FIPS connects peers; payment
+adapters let applications settle purchases or metered service.
+
+The same signed-event model supports social posts and public messages.
+`nostr-pubsub` distributes live events; `hashtree-nostr` and `hashtree-index`
+provide portable history and search. Applications choose moderation and ranking.
+
+A publisher can curate a catalog, and readers can choose, mirror, combine, or
+fork compatible catalogs. Search and ranking remain application and reader
+policy. A verified index proves which snapshot was queried; it does not prove
+that every possible listing was included or that a seller is trustworthy.
+
+These are building blocks for marketplaces, rather than a complete replacement
+for a marketplace's checkout, fulfillment, dispute handling, or reputation
+policy. Iris Audio demonstrates shared music catalogs and search; Nostr VPN
+provides a concrete market for paid exit bandwidth.
+
+[Iris Market](https://market.iris.to/) brings gig-economy use cases into this
+model: goods and skills, delivery and ride requests, service offers, and private
+job orders. Public discovery uses signed Nostr listings; people arrange work
+through private conversations. It is a [development prototype](https://github.com/irislib/iris-market),
+with ordinary Nostr relays carrying discovery and messages and FIPS mesh
+transport planned.
+
+| Familiar service or dependency | Alternative in this ecosystem | Scope |
+| --- | --- | --- |
+| Email, phone-number, Google, or Apple sign-in | Nostr identity | Carry a public-key identity across compatible apps. |
+| Banks, credit cards, and payment processors | Bitcoin, Lightning, Cashu | Payments and settlement; credit, deposit insurance, and chargebacks are separate services. Custody depends on the wallet or mint. |
+| Centralized social media, public messaging, marketplaces, and search indexes | Nostr + `hashtree-nostr` + `hashtree-index` | Exchange signed posts, messages, and listings; query portable histories and catalogs. Applications supply moderation and market rules. |
+| Centralized delivery and gig platforms | [Iris Market](https://market.iris.to/) | Prototype for goods, skills, delivery and ride requests, service offers, and private job orders. |
+| WhatsApp, Signal, or Telegram | [`nostr-double-ratchet`](#nostr-double-ratchet) + [Iris Chat](https://irischat.org/) | End-to-end encrypted private conversations, groups, and linked devices over Nostr. |
+| Tailscale private networking | [Nostr VPN / nvpn](https://nostrvpn.org/) | Connect a private device mesh using Nostr discovery and FIPS networking. |
+| Cloudflare CDN content delivery | [Hashtree](https://hashtree.cc/) | Fetch and verify content from peers and caches; DNS, WAF, and edge compute are separate capabilities. |
+| Dropbox or Google Drive file sync | [Iris Drive](https://getdrive.iris.to/) | Local-first files and synchronization over Hashtree. |
+| GitHub repository hosting | [Hashtree Git](https://git.iris.to/quickstart.html) / [Iris Git](https://git.iris.to/about.html) | Push and fetch with Git over Hashtree. Browse repositories, issues, and pull requests in Iris Git. |
 
 ## 7. Social context and contextual naming
 
@@ -337,6 +407,12 @@ multiple keys.
 
 ## 8. Payments
 
+**Bitcoin** supplies the underlying money and on-chain settlement.
+**Lightning** enables fast Bitcoin payments through payment channels.
+**Cashu** adds mint-issued ecash for token transfers. These are complementary
+tools with different trust models: Cashu holders trust their chosen mint to
+honor redemption, while Lightning custody depends on the wallet or service.
+
 [Cashu](https://cashu.space/) is
 [Chaumian ecash](https://grokipedia.com/page/Ecash) for Bitcoin. A mint issues
 [blind-signed bearer tokens](https://grokipedia.com/page/Blind_signature);
@@ -365,12 +441,13 @@ More apps are listed at [apps.iris.to](https://apps.iris.to/).
 | Product | Function | Links |
 | --- | --- | --- |
 | Iris Chat | Encrypted, local-first messaging without phone-number or email signup | [Product page](https://irischat.org/) · [Web app](https://chat.iris.to/) · [Source](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-chat) |
+| Iris Market | Marketplace prototype for goods, skills, deliveries, rides, and private orders | [Downloads](https://getmarket.iris.to/) · [Web app](https://market.iris.to/) · [Source](https://github.com/irislib/iris-market) |
 | Iris Drive | Offline-first, content-addressed file sync and collaboration across devices, peers, and optional storage providers | [Product page](https://getdrive.iris.to/) · [Web app](https://drive.iris.to/) · [Native source](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-drive) · [Web source](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-drive-web) |
 | Nostr VPN | A private mesh that connects directly when possible, and a public exit-node marketplace when you need an internet route | [Product page](https://nostrvpn.org/) · [Source](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-vpn) |
 | Iris Contacts | Public-key profiles, social context, and local UUID-backed contacts without a global account directory | [Web app](https://contacts.iris.to/) · [Source](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-contacts) |
 | Iris Audio | A Hashtree-backed music catalog that demonstrates portable collection and search indexes | [Web app](https://audio.iris.to/) · [Source](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-audio) |
 | Iris Sites | A launcher and isolated browser runtime for web apps published as Hashtree directories | [App catalog](https://apps.iris.to/) · [Source](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-sites) |
-| Iris Git | Git repositories addressed through Nostr and Hashtree; `git-remote-htree` gives command-line Git fetch and push over `htree://` remotes | [Web app](https://git.iris.to/) · [Source](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-git) · [Remote helper](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree/rust/crates/git-remote-htree) |
+| Iris Git | Git repositories addressed through Nostr and Hashtree; `git-remote-htree` gives command-line Git fetch and push over `htree://` remotes | [Product page](https://git.iris.to/about.html) · [Web app](https://git.iris.to/) · [Source](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-git) · [Remote helper](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree/rust/crates/git-remote-htree) |
 
 ### 9.1 Product composition
 
@@ -381,6 +458,7 @@ and are not presented as shipped defaults.
 | Product | Current composition | Optional or in progress |
 | --- | --- | --- |
 | Iris Chat | [Nostr](#nostr-identity-and-signed-events) events, [`nostr-pubsub`](#nostr-pubsub-publish-subscribe) routing, [`nostr-double-ratchet`](#nostr-double-ratchet) messages, [FIPS](#fips-authenticated-datagrams) live links, [`fips-tcp`](#reliable-streams-with-fips-tcp) linked-device sync, and [Hashtree](#hashtree-files-directories-and-routes) attachments | Ordinary Nostr relay routes remain compatible |
+| Iris Market | Nostr listings and relay discovery, [`nostr-double-ratchet`](#nostr-double-ratchet) private enquiries, [Hashtree](#hashtree-files-directories-and-routes) maps and indexes, and [social graph](#social-graph-as-local-policy) filtering | Cashu wallet is optional; FIPS and nearby mesh transport are planned |
 | Iris Drive | [Hashtree](#hashtree-files-directories-and-routes) files, directories, adaptive content routes and pooled storage; [FIPS](#fips-authenticated-datagrams) authenticated peers and relay/WebRTC bootstrap; [`fips-tcp`](#reliable-streams-with-fips-tcp) file streams; and the native `iris.localhost` resolver | Paid storage routes remain optional |
 | Nostr VPN | [FIPS](#fips-authenticated-datagrams) private and routed mesh, [`nostr-pubsub`](#nostr-pubsub-publish-subscribe) control events, and [social graph](#social-graph-as-local-policy) peer policy | [Cashu](#payments) settlement for paid exits is optional |
 | Iris Contacts | [Nostr](#nostr-identity-and-signed-events) profiles, [social graph](#social-graph-as-local-policy), and UUID-backed fact snapshots | — |

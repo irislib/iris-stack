@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
   "name": "Iris Stack",
-  "purpose": "Permissionless identity, communication, connectivity, storage, social trust, and money for independent participants.",
+  "purpose": "Permissionless identity and naming, payments, listings and search, private messaging, networking, and storage for independent participants.",
   "principles": [
     "Products remain standalone and own their explicit outbound links.",
     "Capability cores never depend on product repositories.",
@@ -92,6 +92,7 @@
         "content hashes",
         "files and directories",
         "content-addressed B-tree and collection indexes",
+        "Nostr event storage and indexes",
         "web app and release directories",
         "Hashtree-authenticated application updates",
         "history and Git data",
@@ -100,6 +101,10 @@
         "application-owned pooled file storage",
         "peer selection and HTL routing"
       ],
+      "packages": {
+        "hashtree-index": "Content-addressed B-tree and search indexes",
+        "hashtree-nostr": "Signed Nostr event storage and indexes"
+      },
       "optional_integrations": [
         "fips-tcp",
         "nostr-pubsub",
@@ -117,6 +122,7 @@
         "signed fact events",
         "graph traversal",
         "contextual naming over public keys and UUID identities",
+        "viewer-local filtering for name and identity lookups",
         "local trust and reputation policy",
         "graph-derived inputs for event, peer, and resource prioritization"
       ],
@@ -198,6 +204,17 @@
         "nostr-double-ratchet",
         "hashtree",
         "nostr-social-graph"
+      ]
+    },
+    {
+      "id": "iris-market",
+      "repository": "https://github.com/irislib/iris-market",
+      "intended_capabilities": [
+        "nostr",
+        "nostr-double-ratchet",
+        "hashtree",
+        "nostr-social-graph",
+        "fips"
       ]
     },
     {

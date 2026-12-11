@@ -1,7 +1,8 @@
 # Iris Stack
 
-Iris Stack is a set of permissionless building blocks for identity,
-communication, connectivity, storage, social trust, and money. Independent
+Iris Stack is a set of permissionless building blocks for identity, payments,
+listings and search, networking, and storage. Applications combine them with
+communication and viewer-local social trust. Independent
 participants cooperate under the same rules without making a platform account,
 domain, server, or payment provider their authority.
 
@@ -13,12 +14,27 @@ network partitions, provider replacement, and shared storage.
 - [Architecture and capability layers](docs/iris-stack.md)
 - [Status, repository boundaries, and test ownership](docs/status-and-testing.md)
 - [Integration lab](docs/integration-lab.md)
-- [Rendered overview](https://stack.iris.to/)
+- [Rendered architecture guide](https://stack.iris.to/)
+- [Decentralize everything](https://decentralize.iris.to/)
 - [Machine-readable ownership map](stack.json)
 
 ## Site
 
-The website renders `docs/iris-stack.md` directly.
+The architecture website renders `docs/iris-stack.md` into static HTML during
+the build, then hydrates navigation in the browser. The complete guide and its
+product links remain readable without JavaScript. The compact
+“Decentralize everything” overview lives in `site/decentralize/` and is built
+alongside it at `/decentralize/`. Both use the same portable assets and release
+pipeline.
+
+The same build publishes Markdown under `/docs/`, the ownership map at
+`/stack.json`, and `/llms.txt` as a documentation index. Both public domains
+serve their own `/robots.txt` and `/sitemap.xml`. Product descriptions and links
+come from the existing guide rather than a separate marketing catalog.
+
+The static-assets worker serves the overview at the root of
+`decentralize.iris.to`. The default `release:site` target includes both
+`stack.iris.to` and `decentralize.iris.to` so later releases preserve both domains.
 
 ```sh
 pnpm install

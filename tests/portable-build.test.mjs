@@ -5,20 +5,23 @@ import { resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = resolve(root, 'dist');
-const html = readFileSync(resolve(dist, 'index.html'), 'utf8');
+for (const entry of ['index.html', 'decentralize/index.html']) {
+  const html = readFileSync(resolve(dist, entry), 'utf8');
+  const entryDirectory = resolve(dist, entry, '..');
+  test(`${entry} is portable below an htree path`, () => {
+    assert(!html.includes('src="/assets/'), 'script asset paths must be relative');
+    assert(!html.includes('href="/assets/'), 'stylesheet asset paths must be relative');
+    const otherTags = html.replace(/<link\b[^>]*\bas="font"[^>]*>/g, '');
+    assert(!otherTags.includes('crossorigin'), 'cross-origin module hints break portable delivery');
+    assert(!html.includes('modulepreload'), 'module preload hints break portable delivery');
+  });
 
-test('the production build is portable below an htree path', () => {
-  assert(!html.includes('src="/assets/'), 'script asset paths must be relative');
-  assert(!html.includes('href="/assets/'), 'stylesheet asset paths must be relative');
-  assert(!html.includes('crossorigin'), 'cross-origin module hints break portable delivery');
-  assert(!html.includes('modulepreload'), 'module preload hints break portable delivery');
-});
-
-test('every local script and stylesheet referenced by index.html exists', () => {
-  const references = [...html.matchAll(/(?:src|href)="(\.\/[^"?#]+)"/g)].map((match) => match[1]);
-  assert(references.length > 0, 'expected built asset references');
-  for (const reference of references) {
-    assert(existsSync(resolve(dist, reference)), `missing built asset ${reference}`);
-  }
-});
+  test(`every local asset referenced by ${entry} exists`, () => {
+    const references = [...html.matchAll(/(?:src|href)="(\.{1,2}\/[^"?#]+)"/g)].map((match) => match[1]);
+    assert(references.length > 0, 'expected built asset references');
+    for (const reference of references) {
+      assert(existsSync(resolve(entryDirectory, reference)), `missing built asset ${reference}`);
+    }
+  });
+}
 

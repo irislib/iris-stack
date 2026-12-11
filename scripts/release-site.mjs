@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import { resolveHtreeCommand } from './hashtreePaths.mjs';
+import { resolveHtreeCommand, resolveNativePublishCommand } from './hashtreePaths.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -26,12 +26,12 @@ export const releaseProfile = {
   treeName: 'iris-stack-site',
   defaultWorkerName: 'iris-stack',
   defaultRoutes: [],
-  defaultDomains: ['stack.iris.to'],
+  defaultDomains: ['stack.iris.to', 'decentralize.iris.to'],
   workerScript: 'scripts/https-static-assets-worker.mjs',
   workerNameEnv: 'CF_WORKER_NAME_IRIS_STACK',
   buildCommand: ['pnpm', 'run', 'build'],
   testCommands: [
-    ['node', '--test', 'tests/portable-build.test.mjs'],
+    ['node', '--test', 'tests/portable-build.test.mjs', 'tests/discovery-build.test.mjs'],
     ['node', './scripts/portable-smoke.mjs'],
   ],
 };
@@ -160,6 +160,9 @@ export function createReleasePlan(options, env = process.env) {
   }
 
   const distDir = path.join(repoRoot, releaseProfile.distDir);
+  const entries = existsSync(path.join(repoRoot, 'site', 'decentralize', 'index.html'))
+    ? ['/', '/decentralize/index.html']
+    : ['/'];
   const steps = [
     {
       id: 'verify-htree',
@@ -182,7 +185,7 @@ export function createReleasePlan(options, env = process.env) {
     {
       id: 'publish',
       label: `Publish ${releaseProfile.appName} to Hashtree`,
-      command: resolveHtreeCommand('add', '.', '--publish', options.treeName),
+      command: resolveNativePublishCommand(distDir, options.treeName, { dryRun: options.dryRun, gate: env.IRIS_NATIVE_RELEASE_GATE, entries }),
       cwd: distDir,
       env: {
         HTREE_DATA_DIR: env.HTREE_RELEASE_DATA_DIR ?? defaultReleaseDataDir,
@@ -290,10 +293,6 @@ export function assertTreesByteEqual(expectedRoot, actualRoot) {
   }
 }
 
-function isReleaseStep(step) {
-  return step.id === 'publish' || step.id === 'deploy';
-}
-
 export function parsePublishOutput(output) {
   const nhashMatch = output.match(/nhash1[ac-hj-np-z02-9]+/i);
   if (!nhashMatch) {
@@ -314,10 +313,8 @@ export async function runRelease(options, runner = defaultRunner, hooks = {}) {
     return { dryRun: true, profile: plan.profile, steps: plan.steps };
   }
 
-  const prereleaseSteps = plan.steps.filter((step) => !isReleaseStep(step));
-  const releaseSteps = plan.steps.filter(isReleaseStep);
-
-  for (const step of prereleaseSteps) {
+  let publish;
+  for (const step of plan.steps) {
     const result = await runner(step);
     assertStepSucceeded(step, result);
     if (step.id === 'verify-htree') {
@@ -326,25 +323,12 @@ export async function runRelease(options, runner = defaultRunner, hooks = {}) {
     if (step.id === 'build' && !buildOutputExists(plan.distDir)) {
       throw new Error(`Build output directory not found: ${plan.distDir}`);
     }
-  }
-
-  const executions = await Promise.allSettled(
-    releaseSteps.map((step) => Promise.resolve().then(() => runner(step))),
-  );
-
-  let publishOutput = '';
-  for (const [index, execution] of executions.entries()) {
-    const step = releaseSteps[index];
-    if (execution.status === 'rejected') {
-      throw execution.reason;
-    }
-    assertStepSucceeded(step, execution.value);
     if (step.id === 'publish') {
-      publishOutput = `${execution.value.stdout}\n${execution.value.stderr}`;
+      publish = parsePublishOutput(`${result.stdout}\n${result.stderr}`);
     }
   }
 
-  const publish = parsePublishOutput(publishOutput);
+  if (!publish) throw new Error('Missing Hashtree publication receipt');
   const verificationRoot = mkdtempSync(path.join(tmpdir(), 'iris-stack-site-verify-'));
   const verificationData = path.join(verificationRoot, 'data');
   const verificationOutput = path.join(verificationRoot, 'retrieved');
@@ -387,10 +371,12 @@ export function usage() {
 Build and test one portable dist, then publish that exact directory to Hashtree
 and deploy it to Cloudflare Worker Static Assets.
 
+Set IRIS_NATIVE_RELEASE_GATE to the absolute path of the pinned Iris Sites gate.
+
 Options:
   --worker-name <name>    Cloudflare Worker service name
   --tree <name>           Hashtree mutable tree name
-  --domain <hostname>     Worker custom domain (default: stack.iris.to)
+  --domain <hostname>     Worker custom domain (defaults: stack.iris.to and decentralize.iris.to)
   --route <pattern>       Worker route override
   --compatibility-date    Worker compatibility date override
   --skip-cloudflare       publish to Hashtree only

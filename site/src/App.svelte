@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import { marked } from 'marked';
+  import { marked, Renderer } from 'marked';
   import guideSource from '../../docs/iris-stack.md?raw';
 
   const owner = 'npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm';
@@ -9,6 +9,7 @@
   const scrollPositionTolerance = 1;
   let tocOpen = false;
   let activeTocId = '';
+  let enhanced = false;
 
   function plainHeading(markdown: string): string {
     return markdown
@@ -44,32 +45,24 @@
 
   const markdown = guideSource
     .replace(/^(#{2,3}) (.+)$/gm, (_, marks: string, heading: string) => `${marks} <span class="heading-anchor" id="${slugify(heading)}"></span>${heading}`)
-    .replace(/\]\(\.\.\/stack\.json\)/g, `](${sourceUrl}/stack.json)`)
-    .replace(/\]\(integration-lab\.md\)/g, `](${sourceUrl}/docs/integration-lab.md)`);
+    .replace(/\]\(\.\.\/stack\.json\)/g, '](./stack.json)')
+    .replace(/\]\(\.\.\/site\/decentralize\/index\.html\)/g, '](./decentralize/)')
+    .replace(/\]\(integration-lab\.md\)/g, '](./docs/integration-lab.md)');
 
-  const documentHtml = (marked.parse(markdown, { gfm: true }) as string)
-    .replace('<h1>', '<h1><img class="title-icon" src="./favicon.svg" alt="" />');
-
-  function labelTableCells(): void {
-    document.querySelectorAll<HTMLTableElement>('.markdown table').forEach((table) => {
-      const labels = [...table.querySelectorAll<HTMLTableCellElement>('thead th')].map((header) => header.textContent?.trim() ?? '');
-      table.querySelectorAll<HTMLTableRowElement>('tbody tr').forEach((row) => {
-        [...row.cells].forEach((cell, index) => {
-          const label = labels[index] ?? '';
-          const labelElement = document.createElement('span');
-          const valueElement = document.createElement('span');
-
-          cell.dataset.label = label;
-          labelElement.className = 'table-cell-label';
-          labelElement.setAttribute('aria-hidden', 'true');
-          labelElement.textContent = label;
-          valueElement.className = 'table-cell-value';
-          valueElement.append(...cell.childNodes);
-          cell.append(labelElement, valueElement);
-        });
-      });
-    });
+  function escapeHtml(value: string): string {
+    return value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
+
+  const renderer = new Renderer();
+  renderer.table = function ({ header, rows }) {
+    const labels = header.map((cell) => escapeHtml(plainHeading(cell.text)));
+    const headings = header.map((cell) => `<th scope="col">${this.parser.parseInline(cell.tokens)}</th>`).join('');
+    const body = rows.map((row) => `<tr>${row.map((cell, index) => `<td data-label="${labels[index]}"><span class="table-cell-label" aria-hidden="true">${labels[index]}</span><span class="table-cell-value">${this.parser.parseInline(cell.tokens)}</span></td>`).join('')}</tr>`).join('\n');
+    return `<table><thead><tr>${headings}</tr></thead><tbody>${body}</tbody></table>`;
+  };
+
+  const documentHtml = (marked.parse(markdown, { gfm: true, renderer }) as string)
+    .replace('<h1>', '<h1><img class="title-icon" src="./favicon.svg" alt="" />');
 
   function selectToc(id: string): void {
     activeTocId = id;
@@ -95,7 +88,7 @@
   }
 
   onMount(() => {
-    labelTableCells();
+    enhanced = true;
     let scrollFrame = 0;
     const onScroll = () => {
       if (scrollFrame) return;
@@ -134,7 +127,7 @@
 
 <a class="skip-link" href="#document">Skip to document</a>
 
-<main id="top" class="doc-layout mx-auto max-w-6xl px-5">
+<main id="top" class="doc-layout mx-auto max-w-6xl px-5" class:enhanced>
   <aside>
     <nav aria-label="Table of contents">
       <button class="toc-toggle" type="button" aria-expanded={tocOpen} aria-controls="table-of-contents" onclick={() => (tocOpen = !tocOpen)}>Contents</button>
@@ -162,4 +155,6 @@
 
 <footer class="mx-auto max-w-6xl px-5">
   <a href={sourceUrl} target="_blank" rel="noreferrer">Source ↗</a>
+  <a href="./docs/iris-stack.md">Markdown</a>
+  <a href="./stack.json">Ownership map</a>
 </footer>

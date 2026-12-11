@@ -7,7 +7,6 @@ import { chromium } from '@playwright/test';
 const repoRoot = path.resolve(import.meta.dirname, '..');
 const distDir = path.join(repoRoot, 'dist');
 const testResultsDir = path.join(repoRoot, 'test-results');
-const screenshotPath = path.join(testResultsDir, 'iris-stack-portable-smoke.png');
 const prefix = '/portable';
 
 const MIME_TYPES = new Map([
@@ -93,33 +92,41 @@ page.on('console', (message) => {
 });
 
 try {
-  const response = await page.goto(url, { waitUntil: 'load', timeout: 60_000 });
-  if (!response || response.status() !== 200) {
-    throw new Error(`Portable build returned ${response?.status() ?? 'no response'} for ${url}`);
-  }
+  for (const entry of [
+    { path: 'index.html', title: /Iris Stack/i, screenshot: 'iris-stack-portable-smoke.png' },
+    { path: 'decentralize/index.html', title: /Decentralize everything/i, screenshot: 'decentralize-portable-smoke.png' },
+  ]) {
+    const entryUrl = new URL(entry.path, url).href;
+    const response = await page.goto(entryUrl, { waitUntil: 'load', timeout: 60_000 });
+    if (!response || response.status() !== 200) {
+      throw new Error(`Portable build returned ${response?.status() ?? 'no response'} for ${entryUrl}`);
+    }
 
-  await page.locator('h1').waitFor({ state: 'visible', timeout: 15_000 });
-  const title = await page.title();
-  if (!/Iris Stack/i.test(title)) {
-    throw new Error(`Portable build loaded unexpected title "${title}"`);
-  }
-  const heading = (await page.locator('h1').first().textContent())?.trim();
-  if (!heading) {
-    throw new Error('Portable build rendered an empty primary heading');
-  }
+    await page.locator('h1').waitFor({ state: 'visible', timeout: 15_000 });
+    const title = await page.title();
+    if (!entry.title.test(title)) {
+      throw new Error(`Portable build loaded unexpected title "${title}"`);
+    }
+    const heading = (await page.locator('h1').first().textContent())?.trim();
+    if (!heading) {
+      throw new Error('Portable build rendered an empty primary heading');
+    }
 
-  await mkdir(testResultsDir, { recursive: true });
-  await page.screenshot({ path: screenshotPath });
+    await mkdir(testResultsDir, { recursive: true });
+    await page.evaluate(() => document.fonts.ready);
+    const screenshotPath = path.join(testResultsDir, entry.screenshot);
+    await page.screenshot({ path: screenshotPath, fullPage: entry.path === 'decentralize/index.html' });
 
-  if (pageErrors.length > 0) {
-    throw new Error(`Portable build hit page errors:\n${pageErrors.join('\n')}`);
-  }
-  if (consoleErrors.length > 0) {
-    throw new Error(`Portable build logged console errors:\n${consoleErrors.join('\n')}`);
-  }
+    if (pageErrors.length > 0) {
+      throw new Error(`Portable build hit page errors:\n${pageErrors.join('\n')}`);
+    }
+    if (consoleErrors.length > 0) {
+      throw new Error(`Portable build logged console errors:\n${consoleErrors.join('\n')}`);
+    }
 
-  console.log(`Portable stack.iris.to smoke passed: ${url}`);
-  console.log(`Screenshot: ${screenshotPath}`);
+    console.log(`Portable smoke passed: ${entry.path}`);
+    console.log(`Screenshot: ${screenshotPath}`);
+  }
 } finally {
   await browser.close();
   await new Promise((resolve) => server.close(resolve));

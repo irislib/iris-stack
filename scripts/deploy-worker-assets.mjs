@@ -1,4 +1,4 @@
-import { rm, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -85,7 +85,8 @@ export function configFor(options) {
 
 export function wranglerCommandFor(options, configPath) {
   const command = [
-    `wrangler@${options.wranglerVersion}`,
+    'exec',
+    'wrangler',
     'deploy',
     '--config',
     configPath,
@@ -97,7 +98,7 @@ export function wranglerCommandFor(options, configPath) {
   for (const domain of options.domains) {
     command.push('--domain', domain);
   }
-  return ['npx', ...command];
+  return ['pnpm', ...command];
 }
 
 function run(command, args, cwd) {
@@ -116,6 +117,10 @@ function run(command, args, cwd) {
 }
 
 export async function deployWorkerAssets(options, runner = run) {
+  const installed = JSON.parse(await readFile(path.join(repoRoot, 'node_modules/wrangler/package.json'), 'utf8'));
+  if (installed.version !== options.wranglerVersion) {
+    throw new Error(`Deployment requires locked Wrangler ${options.wranglerVersion}; installed ${installed.version}. Run pnpm install --frozen-lockfile.`);
+  }
   const configPath = path.join(
     repoRoot,
     `.wrangler-assets-${process.pid}-${Date.now()}.json`,
