@@ -9,12 +9,10 @@ test('phone readers can see the introduction and reach the index without scripts
   try {
     await page.goto('/');
     await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
-    const shortcuts = page.getByRole('navigation', { name: 'Explore the stack' }).getByRole('link');
-    await expect(shortcuts).toHaveCount(6);
-    for (const link of await shortcuts.all()) {
-      const href = await link.getAttribute('href');
-      await expect(page.locator(`article ${href}`)).toHaveCount(1);
-    }
+    const intro = page.locator('article > p').first();
+    await expect(intro).toBeInViewport();
+    await expect(intro).toContainText('Iris Stack combines identity and naming with Nostr and social-graph filtering');
+    await expect(page.getByRole('link', { name: 'Decentralize everything' })).toHaveAttribute('href', './decentralize/');
     await page.getByRole('link', { name: 'Contents', exact: true }).click();
     await expect(page.locator('#table-of-contents')).toBeInViewport();
     await page.locator('#table-of-contents a[href="#identity"]').click();
@@ -42,9 +40,10 @@ test('readers can jump between sections from a phone without losing their place'
   await page.setViewportSize({ width: 375, height: 667 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  await page.locator('article').getByRole('link', { name: 'Private messaging', exact: true }).click();
-  await expect(page).toHaveURL(/#private-conversations$/);
   const contents = page.getByRole('button', { name: 'Contents' });
+  await contents.click();
+  await page.locator('nav a[href="#private-conversations"]').click();
+  await expect(page).toHaveURL(/#private-conversations$/);
   await expect(contents).toBeInViewport();
   const top = await page.evaluate(() => window.scrollY);
   await contents.click();

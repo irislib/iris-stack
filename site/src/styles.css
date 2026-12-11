@@ -1,5 +1,3 @@
-@import "./layers.css";
-
 @font-face {
   font-family: "Source Serif 4";
   src: url("./assets/source-serif-4-variable-roman.woff2") format("woff2");
@@ -192,67 +190,13 @@ aside a:focus-visible {
 
 .markdown h1 + h2 + p {
   margin-top: 0;
-  max-width: 65ch;
-  font-size: 1.08em;
-  line-height: 1.5;
   text-wrap: pretty;
 }
 
-.markdown .capabilities ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  column-gap: 2rem;
-  padding: 0;
-  margin: 30px 0 20px;
-  list-style: none;
-  max-width: none;
-  border-bottom: 1px solid var(--line);
-}
-
-.markdown .capabilities li {
-  margin: 0;
-  padding-block: 17px;
-  padding-right: 18px;
-  border-top: 1px solid var(--line);
-  font: 400 14px/1.5 var(--sans);
-}
-
-.markdown .capabilities a {
-  display: block;
-  margin-bottom: 3px;
-  color: var(--text);
-  font: 600 20px/1.25 "Source Serif 4", Georgia, serif;
-  letter-spacing: -0.02em;
-  text-decoration: none;
-}
-
-.capabilities a::before {
-  content: "";
-  position: absolute;
-  right: 4px;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  border-right: 1.5px solid var(--muted);
-  border-bottom: 1.5px solid var(--muted);
-  transform: translateY(-50%) rotate(-45deg);
-}
-
-.capabilities a::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-}
-
-.markdown .capabilities a:is(:hover, :focus-visible) {
-  color: var(--row-color);
-  text-decoration: underline;
-}
-
-.markdown .capabilities + p {
-  margin-bottom: 32px;
-  font-size: 0.91em;
+.markdown h1 + h2 + p + p {
+  margin-block: 24px;
+  padding-left: 18px;
+  border-left: 2px solid var(--line);
 }
 
 .app-catalog {
@@ -543,16 +487,6 @@ footer a:hover {
 
   .app-catalog figcaption {
     font-size: 14px;
-  }
-
-  .markdown .capabilities li {
-    --icon-size: 2.25rem;
-    padding-block: 13px;
-    font-size: 13px;
-  }
-
-  .markdown .capabilities a {
-    font-size: 18px;
   }
 
   .markdown table {
