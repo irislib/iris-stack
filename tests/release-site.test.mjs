@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -15,6 +15,7 @@ import {
 import {
   configFor as workerAssetsConfigFor,
   parseArgs as parseWorkerAssetsArgs,
+  stageSubpathAssets,
   wranglerCommandFor,
 } from '../scripts/deploy-worker-assets.mjs';
 import { resolveHtreeCommand } from '../scripts/hashtreePaths.mjs';
@@ -30,30 +31,43 @@ test.afterEach(() => {
 });
 
 test('deploys with the lockfile-installed Wrangler instead of downloading a CLI', () => {
-  assert.deepEqual(wranglerCommandFor({ wranglerVersion: '4.112.0', routes: [], domains: ['stack.iris.to', 'decentralize.iris.to'] }, 'worker.json'), [
+  assert.deepEqual(wranglerCommandFor({ wranglerVersion: '4.112.0', routes: [], domains: ['stack.iris.to'] }, 'worker.json'), [
     'pnpm', 'exec', 'wrangler', 'deploy', '--config', 'worker.json', '--keep-vars',
-    '--domain', 'stack.iris.to', '--domain', 'decentralize.iris.to',
+    '--domain', 'stack.iris.to',
   ]);
 });
 
-test('serves the overview on its own domain without changing stack or asset paths', async () => {
-  for (const [input, expected] of [
-    ['https://decentralize.iris.to/', 'https://decentralize.iris.to/decentralize/'],
-    ['https://decentralize.iris.to/index.html?from=iris', 'https://decentralize.iris.to/decentralize/?from=iris'],
-    ['https://decentralize.iris.to/assets/overview.css', 'https://decentralize.iris.to/assets/overview.css'],
-    ['https://decentralize.iris.to/robots.txt', 'https://decentralize.iris.to/decentralize/robots.txt'],
-    ['https://decentralize.iris.to/sitemap.xml', 'https://decentralize.iris.to/decentralize/sitemap.xml'],
-    ['https://stack.iris.to/robots.txt', 'https://stack.iris.to/robots.txt'],
-    ['https://stack.iris.to/sitemap.xml', 'https://stack.iris.to/sitemap.xml'],
-    ['https://stack.iris.to/', 'https://stack.iris.to/'],
-    ['https://stack.iris.to/decentralize/', 'https://stack.iris.to/decentralize/'],
-  ]) {
-    let fetched;
-    const response = await staticAssetsWorker.fetch(new Request(input), {
-      ASSETS: { fetch: (request) => { fetched = request.url; return new Response('page'); } },
-    });
-    assert.equal(fetched, expected);
-    assert.equal(await response.text(), 'page');
+test('stages decentralize subpath assets at root without mutating dist', async () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'iris-stack-subpath-stage-'));
+  const distDir = path.join(root, 'dist');
+  const stageDir = path.join(root, 'stage');
+  try {
+    mkdirSync(path.join(distDir, 'decentralize'), { recursive: true });
+    mkdirSync(path.join(distDir, 'assets'), { recursive: true });
+    writeFileSync(path.join(distDir, 'favicon.svg'), '<svg/>');
+    writeFileSync(path.join(distDir, 'assets', 'decentralize.css'), 'body{}');
+    writeFileSync(
+      path.join(distDir, 'decentralize', 'index.html'),
+      '<link href="../favicon.svg"><link href="../assets/decentralize.css">',
+    );
+    writeFileSync(path.join(distDir, 'decentralize', 'robots.txt'), 'Sitemap: https://decentralize.iris.to/sitemap.xml\n');
+    writeFileSync(path.join(distDir, 'decentralize', 'sitemap.xml'), '<urlset/>');
+
+    await stageSubpathAssets(distDir, 'decentralize', stageDir);
+
+    assert.equal(
+      readFileSync(path.join(stageDir, 'index.html'), 'utf8'),
+      '<link href="./favicon.svg"><link href="./assets/decentralize.css">',
+    );
+    assert.equal(readFileSync(path.join(stageDir, 'favicon.svg'), 'utf8'), '<svg/>');
+    assert.equal(readFileSync(path.join(stageDir, 'assets', 'decentralize.css'), 'utf8'), 'body{}');
+    assert.equal(readFileSync(path.join(stageDir, 'robots.txt'), 'utf8'), 'Sitemap: https://decentralize.iris.to/sitemap.xml\n');
+    assert.equal(
+      readFileSync(path.join(distDir, 'decentralize', 'index.html'), 'utf8'),
+      '<link href="../favicon.svg"><link href="../assets/decentralize.css">',
+    );
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
 
@@ -69,13 +83,15 @@ test.afterEach(() => {
   restoreEnv('HTREE_BIN', originalHtreeBin);
 });
 
-test('defaults to both Iris overview domains and the shared Hashtree site ref', () => {
+test('defaults to separate static Workers for stack.iris.to and decentralize.iris.to', () => {
   const parsed = parseArgs([], {});
 
   assert.equal(parsed.workerName, 'iris-stack');
   assert.equal(parsed.treeName, 'iris-stack-site');
   assert.deepEqual(parsed.routes, []);
-  assert.deepEqual(parsed.domains, ['stack.iris.to', 'decentralize.iris.to']);
+  assert.deepEqual(parsed.domains, ['stack.iris.to']);
+  assert.equal(parsed.decentralizeWorkerName, 'iris-decentralize');
+  assert.deepEqual(parsed.decentralizeDomains, ['decentralize.iris.to']);
 });
 
 test('publishes through an isolated Hashtree release store', () => {
@@ -99,6 +115,8 @@ test('does not attach the production domain to an overridden Worker', () => {
   assert.equal(parsed.workerName, 'iris-stack-preview');
   assert.deepEqual(parsed.domains, []);
   assert.deepEqual(parsed.routes, []);
+  assert.equal(parsed.decentralizeWorkerName, null);
+  assert.deepEqual(parsed.decentralizeDomains, []);
 });
 
 test('builds and tests one root dist before publishing and deploying it', () => {
@@ -260,6 +278,25 @@ test('supports dry runs without executing commands', async () => {
     'test-2',
     'publish',
     'deploy',
+    'deploy-decentralize',
+  ]);
+  assert.deepEqual(result.steps[6].command, [
+    'node',
+    './scripts/deploy-worker-assets.mjs',
+    '--script',
+    'scripts/https-static-assets-worker.mjs',
+    '--assets',
+    'dist',
+    '--subpath',
+    'decentralize',
+    '--name',
+    'iris-decentralize',
+    '--compatibility-date',
+    '2026-07-15',
+    '--wrangler-version',
+    '4.112.0',
+    '--domain',
+    'decentralize.iris.to',
   ]);
 });
 
@@ -394,7 +431,6 @@ test('generates Worker Static Assets config for the root dist', () => {
     assets: {
       directory: 'dist',
       binding: 'ASSETS',
-      run_worker_first: ['/', '/index.html', '/robots.txt', '/sitemap.xml'],
     },
   });
   assert.deepEqual(options.domains, ['stack.iris.to']);

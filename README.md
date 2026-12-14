@@ -32,9 +32,10 @@ The same build publishes Markdown under `/docs/`, the ownership map at
 serve their own `/robots.txt` and `/sitemap.xml`. Product descriptions and links
 come from the existing guide rather than a separate marketing catalog.
 
-The static-assets worker serves the overview at the root of
-`decentralize.iris.to`. The default `release:site` target includes both
-`stack.iris.to` and `decentralize.iris.to` so later releases preserve both domains.
+The default `release:site` target deploys `dist/` to the static-assets Worker
+`iris-stack` (`stack.iris.to`) and stages `dist/decentralize/` (with its shared
+assets) to a separate static-assets Worker `iris-decentralize`
+(`decentralize.iris.to`), both without `run_worker_first`.
 
 ```sh
 pnpm install

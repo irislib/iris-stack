@@ -1,4 +1,5 @@
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -31,6 +32,10 @@ export function parseArgs(argv) {
     }
     if (arg === '--assets') {
       options.assets = takeValue(args, arg);
+      continue;
+    }
+    if (arg === '--subpath') {
+      options.subpath = takeValue(args, arg).replace(/^\/+|\/+$/g, '');
       continue;
     }
     if (arg === '--name') {
@@ -78,9 +83,28 @@ export function configFor(options) {
     assets: {
       directory: path.relative(repoRoot, path.resolve(repoRoot, options.assets)),
       binding: 'ASSETS',
-      run_worker_first: ['/', '/index.html', '/robots.txt', '/sitemap.xml'],
     },
   };
+}
+
+export async function stageSubpathAssets(distDir, subpath, stageDir) {
+  const sourceDir = path.join(distDir, subpath);
+  await mkdir(stageDir, { recursive: true });
+  await cp(sourceDir, stageDir, { recursive: true });
+  for (const shared of ['assets', 'favicon.svg', 'fonts']) {
+    const sharedPath = path.join(distDir, shared);
+    if (existsSync(sharedPath)) {
+      await cp(sharedPath, path.join(stageDir, shared), { recursive: true });
+    }
+  }
+  const indexPath = path.join(stageDir, 'index.html');
+  if (existsSync(indexPath)) {
+    const html = await readFile(indexPath, 'utf8');
+    await writeFile(
+      indexPath,
+      html.replaceAll('../assets/', './assets/').replaceAll('../favicon.svg', './favicon.svg'),
+    );
+  }
 }
 
 export function wranglerCommandFor(options, configPath) {
@@ -125,16 +149,27 @@ export async function deployWorkerAssets(options, runner = run) {
     repoRoot,
     `.wrangler-assets-${process.pid}-${Date.now()}.json`,
   );
+  const stageDir = options.subpath
+    ? path.join(repoRoot, `.wrangler-assets-stage-${process.pid}-${Date.now()}`)
+    : null;
 
   try {
-    await writeFile(configPath, `${JSON.stringify(configFor(options), null, 2)}\n`);
-    const [command, ...args] = wranglerCommandFor(options, configPath);
+    let resolvedOptions = options;
+    if (stageDir) {
+      await stageSubpathAssets(path.resolve(repoRoot, options.assets), options.subpath, stageDir);
+      resolvedOptions = { ...options, assets: stageDir };
+    }
+    await writeFile(configPath, `${JSON.stringify(configFor(resolvedOptions), null, 2)}\n`);
+    const [command, ...args] = wranglerCommandFor(resolvedOptions, configPath);
     const status = await runner(command, args, repoRoot);
     if (status !== 0) {
       throw new Error(`Cloudflare Worker deploy failed with exit code ${status}`);
     }
   } finally {
     await rm(configPath, { force: true });
+    if (stageDir) {
+      await rm(stageDir, { recursive: true, force: true });
+    }
   }
 }
 

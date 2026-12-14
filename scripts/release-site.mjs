@@ -26,7 +26,10 @@ export const releaseProfile = {
   treeName: 'iris-stack-site',
   defaultWorkerName: 'iris-stack',
   defaultRoutes: [],
-  defaultDomains: ['stack.iris.to', 'decentralize.iris.to'],
+  defaultDomains: ['stack.iris.to'],
+  decentralizeWorkerName: 'iris-decentralize',
+  decentralizeDomains: ['decentralize.iris.to'],
+  decentralizeWorkerNameEnv: 'CF_WORKER_NAME_IRIS_DECENTRALIZE',
   workerScript: 'scripts/https-static-assets-worker.mjs',
   workerNameEnv: 'CF_WORKER_NAME_IRIS_STACK',
   buildCommand: ['pnpm', 'run', 'build'],
@@ -55,12 +58,14 @@ function usesProductionWorker(workerName) {
 export function parseArgs(argv, env = process.env) {
   const args = [...argv].filter((arg, index) => !(arg === '--' && index === 0));
   let workerName;
+  let decentralizeWorkerName;
   let treeName;
   let workerCompatibilityDate;
   let dryRun = false;
   let skipCloudflare = false;
   const routes = [];
   const domains = [];
+  const decentralizeDomains = [];
 
   while (args.length > 0) {
     const arg = args.shift();
@@ -74,6 +79,10 @@ export function parseArgs(argv, env = process.env) {
       workerName = takeValue(args, arg);
       continue;
     }
+    if (arg === '--decentralize-worker-name') {
+      decentralizeWorkerName = takeValue(args, arg);
+      continue;
+    }
     if (arg === '--tree') {
       treeName = takeValue(args, arg);
       continue;
@@ -84,6 +93,10 @@ export function parseArgs(argv, env = process.env) {
     }
     if (arg === '--domain') {
       domains.push(takeValue(args, arg));
+      continue;
+    }
+    if (arg === '--decentralize-domain') {
+      decentralizeDomains.push(takeValue(args, arg));
       continue;
     }
     if (arg === '--compatibility-date') {
@@ -103,6 +116,11 @@ export function parseArgs(argv, env = process.env) {
 
   const resolvedWorkerName =
     workerName ?? env[releaseProfile.workerNameEnv] ?? releaseProfile.defaultWorkerName;
+  const isProduction = usesProductionWorker(resolvedWorkerName);
+  const resolvedDecentralizeWorkerName =
+    decentralizeWorkerName
+    ?? env[releaseProfile.decentralizeWorkerNameEnv]
+    ?? (isProduction ? releaseProfile.decentralizeWorkerName : null);
 
   return {
     dryRun,
@@ -112,14 +130,21 @@ export function parseArgs(argv, env = process.env) {
     routes:
       routes.length > 0
         ? routes
-        : usesProductionWorker(resolvedWorkerName)
+        : isProduction
           ? clone(releaseProfile.defaultRoutes)
           : [],
     domains:
       domains.length > 0
         ? domains
-        : usesProductionWorker(resolvedWorkerName)
+        : isProduction
           ? clone(releaseProfile.defaultDomains)
+          : [],
+    decentralizeWorkerName: resolvedDecentralizeWorkerName,
+    decentralizeDomains:
+      decentralizeDomains.length > 0
+        ? decentralizeDomains
+        : resolvedDecentralizeWorkerName === releaseProfile.decentralizeWorkerName
+          ? clone(releaseProfile.decentralizeDomains)
           : [],
     workerCompatibilityDate:
       workerCompatibilityDate ??
@@ -128,7 +153,7 @@ export function parseArgs(argv, env = process.env) {
   };
 }
 
-function workerDeployCommand(options) {
+function workerDeployCommand({ workerName, workerCompatibilityDate, routes = [], domains = [], subpath }) {
   const command = [
     'node',
     './scripts/deploy-worker-assets.mjs',
@@ -136,17 +161,18 @@ function workerDeployCommand(options) {
     releaseProfile.workerScript,
     '--assets',
     releaseProfile.distDir,
+    ...(subpath ? ['--subpath', subpath] : []),
     '--name',
-    options.workerName,
+    workerName,
     '--compatibility-date',
-    options.workerCompatibilityDate,
+    workerCompatibilityDate,
     '--wrangler-version',
     wranglerVersion,
   ];
-  for (const route of options.routes ?? []) {
+  for (const route of routes) {
     command.push('--route', route);
   }
-  for (const domain of options.domains ?? []) {
+  for (const domain of domains) {
     command.push('--domain', domain);
   }
   return command;
@@ -200,6 +226,19 @@ export function createReleasePlan(options, env = process.env) {
       command: workerDeployCommand(options),
       cwd: repoRoot,
     });
+    if (options.decentralizeWorkerName) {
+      steps.push({
+        id: 'deploy-decentralize',
+        label: 'Deploy decentralize.iris.to to Cloudflare Worker',
+        command: workerDeployCommand({
+          workerName: options.decentralizeWorkerName,
+          workerCompatibilityDate: options.workerCompatibilityDate,
+          domains: options.decentralizeDomains ?? [],
+          subpath: 'decentralize',
+        }),
+        cwd: repoRoot,
+      });
+    }
   }
 
   return { profile: releaseProfile, repoRoot, distDir, steps };
@@ -362,6 +401,8 @@ export async function runRelease(options, runner = defaultRunner, hooks = {}) {
     workerName: options.skipCloudflare ? null : options.workerName,
     routes: options.skipCloudflare ? [] : options.routes ?? [],
     domains: options.skipCloudflare ? [] : options.domains ?? [],
+    decentralizeWorkerName: options.skipCloudflare ? null : options.decentralizeWorkerName ?? null,
+    decentralizeDomains: options.skipCloudflare ? [] : options.decentralizeDomains ?? [],
   };
 }
 
@@ -374,16 +415,19 @@ and deploy it to Cloudflare Worker Static Assets.
 Set IRIS_NATIVE_RELEASE_GATE to the absolute path of the pinned Iris Sites gate.
 
 Options:
-  --worker-name <name>    Cloudflare Worker service name
+  --worker-name <name>    Cloudflare Worker service name for stack.iris.to
+  --decentralize-worker-name <name>  Cloudflare Worker service name for decentralize.iris.to
   --tree <name>           Hashtree mutable tree name
-  --domain <hostname>     Worker custom domain (defaults: stack.iris.to and decentralize.iris.to)
+  --domain <hostname>     Worker custom domain for iris-stack (default: stack.iris.to)
+  --decentralize-domain <hostname>   Worker custom domain for iris-decentralize (default: decentralize.iris.to)
   --route <pattern>       Worker route override
   --compatibility-date    Worker compatibility date override
   --skip-cloudflare       publish to Hashtree only
   --dry-run               print the release plan without running it
 
 Environment:
-  ${releaseProfile.workerNameEnv}   Worker name override
+  ${releaseProfile.workerNameEnv}   Worker name override for stack.iris.to
+  ${releaseProfile.decentralizeWorkerNameEnv}   Worker name override for decentralize.iris.to
   CF_WORKER_COMPATIBILITY_DATE   Worker compatibility date override
   HTREE_BIN   explicit htree binary
 `;
@@ -401,6 +445,12 @@ function printSummary(result) {
   }
   for (const domain of result.domains) {
     console.log(`Worker custom domain: ${domain}`);
+  }
+  if (result.decentralizeWorkerName) {
+    console.log(`Decentralize Worker service: ${result.decentralizeWorkerName}`);
+  }
+  for (const domain of result.decentralizeDomains ?? []) {
+    console.log(`Decentralize Worker custom domain: ${domain}`);
   }
   console.log(`Tree name: ${result.treeName}`);
 }
