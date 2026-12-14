@@ -30,29 +30,24 @@ test.afterEach(() => {
 });
 
 test('deploys with the lockfile-installed Wrangler instead of downloading a CLI', () => {
-  assert.deepEqual(wranglerCommandFor({ wranglerVersion: '4.112.0', routes: [], domains: ['stack.iris.to', 'decentralize.iris.to'] }, 'worker.json'), [
+  assert.deepEqual(wranglerCommandFor({ wranglerVersion: '4.112.0', routes: [], domains: ['stack.iris.to'] }, 'worker.json'), [
     'pnpm', 'exec', 'wrangler', 'deploy', '--config', 'worker.json', '--keep-vars',
-    '--domain', 'stack.iris.to', '--domain', 'decentralize.iris.to',
+    '--domain', 'stack.iris.to',
   ]);
 });
 
-test('serves the overview on its own domain without changing stack or asset paths', async () => {
-  for (const [input, expected] of [
-    ['https://decentralize.iris.to/', 'https://decentralize.iris.to/decentralize/'],
-    ['https://decentralize.iris.to/index.html?from=iris', 'https://decentralize.iris.to/decentralize/?from=iris'],
-    ['https://decentralize.iris.to/assets/overview.css', 'https://decentralize.iris.to/assets/overview.css'],
-    ['https://decentralize.iris.to/robots.txt', 'https://decentralize.iris.to/decentralize/robots.txt'],
-    ['https://decentralize.iris.to/sitemap.xml', 'https://decentralize.iris.to/decentralize/sitemap.xml'],
-    ['https://stack.iris.to/robots.txt', 'https://stack.iris.to/robots.txt'],
-    ['https://stack.iris.to/sitemap.xml', 'https://stack.iris.to/sitemap.xml'],
-    ['https://stack.iris.to/', 'https://stack.iris.to/'],
-    ['https://stack.iris.to/decentralize/', 'https://stack.iris.to/decentralize/'],
+test('passes stack and overview paths through to static assets unchanged', async () => {
+  for (const input of [
+    'https://stack.iris.to/robots.txt',
+    'https://stack.iris.to/sitemap.xml',
+    'https://stack.iris.to/',
+    'https://stack.iris.to/decentralize/',
   ]) {
     let fetched;
     const response = await staticAssetsWorker.fetch(new Request(input), {
       ASSETS: { fetch: (request) => { fetched = request.url; return new Response('page'); } },
     });
-    assert.equal(fetched, expected);
+    assert.equal(fetched, input);
     assert.equal(await response.text(), 'page');
   }
 });
@@ -69,13 +64,13 @@ test.afterEach(() => {
   restoreEnv('HTREE_BIN', originalHtreeBin);
 });
 
-test('defaults to both Iris overview domains and the shared Hashtree site ref', () => {
+test('defaults to stack.iris.to and the shared Hashtree site ref', () => {
   const parsed = parseArgs([], {});
 
   assert.equal(parsed.workerName, 'iris-stack');
   assert.equal(parsed.treeName, 'iris-stack-site');
   assert.deepEqual(parsed.routes, []);
-  assert.deepEqual(parsed.domains, ['stack.iris.to', 'decentralize.iris.to']);
+  assert.deepEqual(parsed.domains, ['stack.iris.to']);
 });
 
 test('publishes through an isolated Hashtree release store', () => {
@@ -394,7 +389,6 @@ test('generates Worker Static Assets config for the root dist', () => {
     assets: {
       directory: 'dist',
       binding: 'ASSETS',
-      run_worker_first: ['/', '/index.html', '/robots.txt', '/sitemap.xml'],
     },
   });
   assert.deepEqual(options.domains, ['stack.iris.to']);

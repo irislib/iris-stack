@@ -78,7 +78,6 @@ export function configFor(options) {
     assets: {
       directory: path.relative(repoRoot, path.resolve(repoRoot, options.assets)),
       binding: 'ASSETS',
-      run_worker_first: ['/', '/index.html', '/robots.txt', '/sitemap.xml'],
     },
   };
 }

@@ -26,7 +26,7 @@ export const releaseProfile = {
   treeName: 'iris-stack-site',
   defaultWorkerName: 'iris-stack',
   defaultRoutes: [],
-  defaultDomains: ['stack.iris.to', 'decentralize.iris.to'],
+  defaultDomains: ['stack.iris.to'],
   workerScript: 'scripts/https-static-assets-worker.mjs',
   workerNameEnv: 'CF_WORKER_NAME_IRIS_STACK',
   buildCommand: ['pnpm', 'run', 'build'],
@@ -376,7 +376,7 @@ Set IRIS_NATIVE_RELEASE_GATE to the absolute path of the pinned Iris Sites gate.
 Options:
   --worker-name <name>    Cloudflare Worker service name
   --tree <name>           Hashtree mutable tree name
-  --domain <hostname>     Worker custom domain (defaults: stack.iris.to and decentralize.iris.to)
+  --domain <hostname>     Worker custom domain (default: stack.iris.to)
   --route <pattern>       Worker route override
   --compatibility-date    Worker compatibility date override
   --skip-cloudflare       publish to Hashtree only

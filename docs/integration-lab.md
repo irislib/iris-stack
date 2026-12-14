@@ -358,7 +358,7 @@ repositories. The generic native workflow runs `cargo test --locked
 
 Install site dependencies with `pnpm install --frozen-lockfile`. Deployment uses
 Wrangler 4.112.0 from the project lockfile and rejects a different installed
-version. The same build serves `stack.iris.to` and `decentralize.iris.to`.
+version. The build serves `stack.iris.to` (including `/decentralize/`).
 
 `pnpm run release:site` accepts only `hashtree-cli` 0.2.100, either from `PATH`
 or from an explicit executable `HTREE_BIN`. After the portable build and tests,
