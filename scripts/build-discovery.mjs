@@ -49,8 +49,10 @@ await copyFile(resolve(root, 'stack.json'), resolve(dist, 'stack.json'));
 function sitemap(urls) {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((url) => `  <url><loc>${url}</loc></url>`).join('\n')}\n</urlset>\n`;
 }
-await writeFile(resolve(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${origin}/sitemap.xml\n`);
-await writeFile(resolve(dist, 'sitemap.xml'), sitemap([`${origin}/`, `${origin}/decentralize/`]));
+for (const [directory, siteOrigin] of [['', origin], ['decentralize', 'https://decentralize.iris.to']]) {
+  await writeFile(resolve(dist, directory, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${siteOrigin}/sitemap.xml\n`);
+  await writeFile(resolve(dist, directory, 'sitemap.xml'), sitemap([`${siteOrigin}/`]));
+}
 
 // Product links come from the architecture guide rather than a second catalog.
 const guide = await readFile(resolve(dist, 'docs/iris-stack.md'), 'utf8');
@@ -67,7 +69,7 @@ await writeFile(resolve(dist, 'llms.txt'), `# Iris Stack
 - [Historical status and testing](${origin}/docs/status-and-testing.md): Dated engineering snapshot and test ownership; use product documentation and registries for current releases.
 - [Integration lab](${origin}/docs/integration-lab.md): Released-artifact process tests.
 - [Ownership map](${origin}/stack.json): Machine-readable components, products, and contracts.
-- [Decentralize everything](${origin}/decentralize/): Capabilities and familiar alternatives.
+- [Decentralize everything](https://decentralize.iris.to/): Capabilities and familiar alternatives.
 
 ## Existing products
 ${productRows.trim()}

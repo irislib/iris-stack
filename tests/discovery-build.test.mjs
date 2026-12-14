@@ -37,9 +37,9 @@ test('discovery files expose canonical pages and useful documentation', () => {
   assert.match(robots, /User-agent: \*\nAllow: \//);
   assert.match(robots, /Sitemap: https:\/\/stack\.iris\.to\/sitemap.xml/);
   assert.match(built('sitemap.xml'), /<loc>https:\/\/stack\.iris\.to\/<\/loc>/);
-  assert.match(built('sitemap.xml'), /<loc>https:\/\/stack\.iris\.to\/decentralize\/<\/loc>/);
+  assert.match(built('decentralize/sitemap.xml'), /<loc>https:\/\/decentralize\.iris\.to\/<\/loc>/);
+  assert.match(built('decentralize/robots.txt'), /Sitemap: https:\/\/decentralize\.iris\.to\/sitemap.xml/);
   const index = built('llms.txt');
-  assert(index.includes('https://stack.iris.to/decentralize/'));
   assert(index.includes('https://stack.iris.to/docs/iris-stack.md'));
   assert(index.includes('https://stack.iris.to/stack.json'));
   assert(index.includes('https://irischat.org/'));

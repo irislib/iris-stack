@@ -15,7 +15,7 @@ network partitions, provider replacement, and shared storage.
 - [Status, repository boundaries, and test ownership](docs/status-and-testing.md)
 - [Integration lab](docs/integration-lab.md)
 - [Rendered architecture guide](https://stack.iris.to/)
-- [Decentralize everything](https://stack.iris.to/decentralize/)
+- [Decentralize everything](https://decentralize.iris.to/)
 - [Machine-readable ownership map](stack.json)
 
 ## Site
@@ -28,11 +28,13 @@ alongside it at `/decentralize/`. Both use the same portable assets and release
 pipeline.
 
 The same build publishes Markdown under `/docs/`, the ownership map at
-`/stack.json`, `/robots.txt`, `/sitemap.xml`, and `/llms.txt` as a documentation
-index. Product descriptions and links come from the existing guide rather than a
-separate marketing catalog.
+`/stack.json`, and `/llms.txt` as a documentation index. Both public domains
+serve their own `/robots.txt` and `/sitemap.xml`. Product descriptions and links
+come from the existing guide rather than a separate marketing catalog.
 
-The default `release:site` target deploys to `stack.iris.to`.
+The static-assets worker serves the overview at the root of
+`decentralize.iris.to`. The default `release:site` target includes both
+`stack.iris.to` and `decentralize.iris.to` so later releases preserve both domains.
 
 ```sh
 pnpm install
