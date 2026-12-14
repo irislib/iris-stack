@@ -394,7 +394,7 @@ test('generates Worker Static Assets config for the root dist', () => {
     assets: {
       directory: 'dist',
       binding: 'ASSETS',
-      run_worker_first: ['/*', '!/assets/*.js'],
+      run_worker_first: ['/', '/index.html', '/robots.txt', '/sitemap.xml'],
     },
   });
   assert.deepEqual(options.domains, ['stack.iris.to']);
