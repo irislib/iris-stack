@@ -2,8 +2,9 @@
 
 ## A Freedom Tech Toolkit
 
-Iris Stack lets apps combine open building blocks without a platform account.
-You choose whom to trust and where to keep your data.
+Iris Stack is a set of open protocols and libraries for building peer-to-peer apps.
+Iris Chat uses Nostr to send messages, FIPS to connect devices and Hashtree to
+share files.
 
 - [**Identity and naming**](#identity) — use your Nostr identity across apps.
 - [**Payments**](#payments) — send Bitcoin, Lightning or Cashu payments.
@@ -20,10 +21,6 @@ You choose whom to trust and where to keep your data.
 </figure>
 
 ## 1. Capability layers
-
-When you send a file in Iris Chat, an encrypted Nostr message tells the
-recipient which file to fetch. Hashtree retrieves and verifies the bytes.
-FIPS can carry both transfers, directly or through other peers.
 
 | Task | Component | Responsibility |
 | --- | --- | --- |

@@ -11,7 +11,10 @@ test('phone readers can see the introduction and reach the index without scripts
     await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
     const intro = page.locator('article > p').first();
     await expect(intro).toBeInViewport();
-    await expect(intro).toContainText('Iris Stack lets apps combine open building blocks');
+    await expect(intro).toContainText('peer-to-peer apps');
+    for (const name of ['Iris Chat', 'Nostr', 'FIPS', 'Hashtree']) {
+      await expect(intro).toContainText(name);
+    }
     const capabilities = page.locator('article > ul').first().locator('li > a');
     await expect(capabilities).toHaveCount(6);
     for (const link of await capabilities.all()) {
