@@ -169,7 +169,7 @@ scripts/product-lab.sh
 
 Install with `pnpm install --frozen-lockfile` and run `pnpm test`.
 Set `IRIS_NATIVE_RELEASE_GATE` to the absolute path of the pinned Iris Apps
-`scripts/native-release-gate.mjs`. The site requires `htree` 0.2.100 via
+`scripts/native-release-gate.mjs`. The site requires `htree` 0.5.30 via
 `HTREE_BIN` or `PATH` and Wrangler 4.112.0 from the lockfile.
 
 `pnpm run release:site` builds and tests one portable directory. The native

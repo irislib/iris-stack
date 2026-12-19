@@ -203,7 +203,7 @@ test('runs native Hashtree publish before Cloudflare after dist tests', async ()
         };
       }
       if (step.id === 'verify-htree') {
-        return { status: 0, stdout: 'htree 0.2.100\n', stderr: '' };
+        return { status: 0, stdout: 'htree 0.5.30\n', stderr: '' };
       }
       return { status: 0, stdout: '', stderr: '' };
     },
@@ -249,7 +249,7 @@ test('stops before testing or releasing when the build did not create dist', asy
       (step) => {
         calls.push(step.id);
         if (step.id === 'verify-htree') {
-          return { status: 0, stdout: 'htree 0.2.100\n', stderr: '' };
+          return { status: 0, stdout: 'htree 0.5.30\n', stderr: '' };
         }
         return { status: 0, stdout: '', stderr: '' };
       },
@@ -315,7 +315,7 @@ test('supports publishing to Hashtree without mutating Cloudflare', async () => 
         };
       }
       if (step.id === 'verify-htree') {
-        return { status: 0, stdout: 'htree 0.2.100\n', stderr: '' };
+        return { status: 0, stdout: 'htree 0.5.30\n', stderr: '' };
       }
       return { status: 0, stdout: '', stderr: '' };
     },
@@ -349,11 +349,11 @@ test('parses Hashtree publish output defensively', () => {
   );
 });
 
-test('rejects any release CLI other than exact hashtree-cli 0.2.100', async () => {
+test('rejects any release CLI other than exact hashtree-cli 0.5.30', async () => {
   const options = parseArgs(['--skip-cloudflare'], {});
   await assert.rejects(
     runRelease(options, () => ({ status: 0, stdout: 'htree 0.2.87\n', stderr: '' })),
-    /requires htree 0\.2\.100/,
+    /requires htree 0\.5\.30/,
   );
 });
 
@@ -366,7 +366,7 @@ test('fails closed when the fresh Hashtree retrieval fails', async () => {
       (step) => {
         calls.push(step.id);
         if (step.id === 'verify-htree') {
-          return { status: 0, stdout: 'htree 0.2.100\n', stderr: '' };
+          return { status: 0, stdout: 'htree 0.5.30\n', stderr: '' };
         }
         if (step.id === 'publish') {
           return {
