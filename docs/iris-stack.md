@@ -26,7 +26,7 @@ Each component does one job. Apps combine the ones they need.
 
 | Task | Component | Responsibility |
 | --- | --- | --- |
-| [Sign](#nostr-identity-and-signed-events) | Nostr | Prove which key published an event. |
+| [Sign](#nostr-identity-and-signed-events) | Nostr | Verify which key signed an event. |
 | [Find and rank](#social-graph-as-local-policy) | `nostr-social-graph` | Rank people, names and claims by your own follows and mutes. |
 | [Connect](#fips-authenticated-datagrams) | FIPS | Route encrypted packets between public keys. |
 | [Stream bytes](#reliable-streams-with-fips-tcp) | `fips-tcp` | Deliver bytes reliably and in order. |
@@ -40,33 +40,33 @@ Each component does one job. Apps combine the ones they need.
 
 ### 2.1 Nostr identity and signed events
 
-A [Nostr](https://github.com/nostr-protocol/nips) identity is a key pair that
-you create yourself, with no account or registration. The key signs your
-profiles, messages, offers and software releases in every app, and anyone can
-verify the signature. A signature shows who published something. Each app
-decides what that signer may do. Devices and network sessions can use
-separate keys.
+You can create a [Nostr](https://github.com/nostr-protocol/nips) key pair
+without registering an account. Use it to sign profiles, messages, offers
+and software releases. Anyone can verify which key signed an event. The
+signer can backdate it, so timestamps can't prove which event came first.
+Each app decides what the signer may do. Devices and network sessions can
+use separate keys.
 
 ### 2.2 Signed fact events
 
-A [fact event](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-social-graph/nips/fact-events.md) records a signed
-claim about a subject, such as a name for a contact or a device linked to a
-profile. Others can dispute a claim, and its author can withdraw it.
+A [fact event](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-social-graph/nips/fact-events.md) is a signed claim.
+For example, your phone can sign a claim that your laptop's key belongs
+to your [profile](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-social-graph/nips/identity-continuity.md).
+The profile ID (UUID) stays the same when you replace a device.
 
-The [identity continuity draft](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-social-graph/nips/identity-continuity.md)
-lets a profile keep its ID when its keys change. A reader verifies the
-profile's UUID and founding event, then checks the signed history of its
-devices. Adding a device takes two steps: an authorized device enrolls it and
-the new device accepts, so nobody can attach your key to a profile without
-your consent. In Iris Contacts, a lost-device report only warns readers.
-Removing the device's access takes a separate change to the device list.
+Different keys can make conflicting claims about the same UUID. You
+decide which claims to trust. Anyone can dispute a claim. Only the signer
+can withdraw it.
+
+In Iris Contacts, a lost-device report is a signed warning. The device
+stays active until someone removes it from the profile.
 
 ### 2.3 Naming and lookups
 
 A search for “Alex” can return several signed profiles. Apps can rank the
 matches using [your social graph](#social-graph-as-local-policy). Once you
-choose one, the app keeps its key or verified profile ID, so a later name
-change does not break the link.
+choose one, the app saves its key or profile ID, so a name change won't
+break the link.
 
 ## 3. Connectivity
 
