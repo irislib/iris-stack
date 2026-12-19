@@ -142,13 +142,13 @@
         "nostr"
       ],
       "owns": [
-        "signed fact events",
+        "signed fact events about people, organizations and other entities",
         "graph traversal",
         "contextual naming over public keys and UUID identities",
         "viewer-local filtering for name and identity lookups",
         "local trust and reputation policy",
         "graph-derived inputs for event, peer, and resource prioritization",
-        "signed device rosters, profile claims, disputes and withdrawals"
+        "signed device rosters, disputes and withdrawals"
       ],
       "optional_integrations": [
         "nostr-pubsub",

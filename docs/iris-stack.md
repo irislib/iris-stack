@@ -49,24 +49,23 @@ use separate keys.
 
 ### 2.2 Signed fact events
 
-A [fact event](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-social-graph/nips/fact-events.md) is a signed claim.
-For example, your phone can sign a claim that your laptop's key belongs
-to your [profile](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-social-graph/nips/identity-continuity.md).
-The profile ID (UUID) stays the same when you replace a device.
+A [fact event](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-social-graph/nips/fact-events.md) is a signed claim about
+a person, organization or other entity. For example, you can sign the
+claim “Alex uses this public key.” You can use the same [ID (UUID)](https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-social-graph/nips/identity-continuity.md)
+for Alex even if Alex changes keys.
 
 Different keys can make conflicting claims about the same UUID. You
 decide which claims to trust. Anyone can dispute a claim. Only the signer
 can withdraw it.
 
 In Iris Contacts, a lost-device report is a signed warning. The device
-stays active until someone removes it from the profile.
+stays active until someone removes it from the device list.
 
 ### 2.3 Naming and lookups
 
-A search for “Alex” can return several signed profiles. Apps can rank the
-matches using [your social graph](#social-graph-as-local-policy). Once you
-choose one, the app saves its key or profile ID, so a name change won't
-break the link.
+When several people share a name, an app can rank the matches using
+[your social graph](#social-graph-as-local-policy). Saving the key or UUID
+lets you find the same person after a name change.
 
 ## 3. Connectivity
 
@@ -238,10 +237,9 @@ signed service ratings.
 
 ### 7.2 Human names without a global namespace
 
-Names are not unique: two people can publish the same one. A **petname** is a
-private label that you give to one key or profile, such as “Alex from choir”.
-Iris Contacts keeps your labels and notes on your device, separate from
-signed profiles and group lists.
+A **petname** is a private label you give a contact or key, such as
+“Alex from choir”. Iris Contacts keeps your labels and notes on your
+device, separate from signed profiles and group lists.
 
 ## 8. Payments
 
