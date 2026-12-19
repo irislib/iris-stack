@@ -1,7 +1,7 @@
 {
   "manifest_version": 1,
   "name": "Iris Stack",
-  "purpose": "Permissionless identity and naming, payments, listings and search, private messaging, networking, and storage for independent participants.",
+  "purpose": "Open building blocks for identity, payments, search, private messaging and calls, networking, storage and software distribution.",
   "principles": [
     "Products remain standalone and own their explicit outbound links.",
     "Capability cores never depend on product repositories.",
@@ -21,6 +21,14 @@
       ]
     },
     {
+      "id": "cashu",
+      "kind": "foundation",
+      "repository": "https://github.com/cashubtc/nuts",
+      "owns": [
+        "ecash issuance, transfer and redemption protocols"
+      ]
+    },
+    {
       "id": "fips",
       "kind": "capability-core",
       "repositories": {
@@ -33,7 +41,12 @@
         "transports",
         "discovery and routing",
         "admission",
-        "encrypted capability exchange"
+        "encrypted capability exchange",
+        "adaptive multipath forwarding",
+        "shared bandwidth limits for transit and uploads"
+      ],
+      "optional_integrations": [
+        "cashu-service"
       ]
     },
     {
@@ -58,10 +71,12 @@
         "event filters",
         "inventory and want",
         "deduplication",
-        "real-time event policy"
+        "real-time event policy",
+        "scoped LAN discovery for FIPS pub/sub providers"
       ],
       "optional_integrations": [
         "fips",
+        "fips-tcp",
         "nostr-social-graph"
       ]
     },
@@ -99,11 +114,19 @@
         "verification and caching",
         "adaptive read routing over content routes",
         "application-owned pooled file storage",
-        "peer selection and HTL routing"
+        "peer selection and HTL routing",
+        "opt-in paid retrieval and forwarding",
+        "storage quotas and fixed-term leases",
+        "BitTorrent transfer and Hashtree bridging"
       ],
       "packages": {
         "hashtree-index": "Content-addressed B-tree and search indexes",
-        "hashtree-nostr": "Signed Nostr event storage and indexes"
+        "hashtree-nostr": "Signed Nostr event storage and indexes",
+        "hashtree-paid-retrieval": "Capped paid reads and provider accounts",
+        "hashtree-buckets": "Storage quotas, retention claims and leases",
+        "hashtree-bittorrent": "BitTorrent transfers and sharing over FIPS",
+        "hashtree-updater": "Signed Hashtree and Haps release checks",
+        "git-remote-htree": "Git fetch and push over htree://"
       },
       "optional_integrations": [
         "fips-tcp",
@@ -124,7 +147,8 @@
         "contextual naming over public keys and UUID identities",
         "viewer-local filtering for name and identity lookups",
         "local trust and reputation policy",
-        "graph-derived inputs for event, peer, and resource prioritization"
+        "graph-derived inputs for event, peer, and resource prioritization",
+        "signed device rosters, profile claims, disputes and withdrawals"
       ],
       "optional_integrations": [
         "nostr-pubsub",
@@ -146,6 +170,49 @@
         "Cashu",
         "Lightning",
         "Bitcoin"
+      ],
+      "packages": {
+        "cashu-credit": "Service receipts and bounded peer credit",
+        "peer-payments": "Signed service agreements and bilateral settlement"
+      },
+      "depends_on": [
+        "cashu"
+      ]
+    },
+    {
+      "id": "iris-calls",
+      "kind": "capability-core",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-calls",
+      "owns": [
+        "end-to-end encrypted voice, video and screen sharing",
+        "group call forwarding and media selection"
+      ]
+    },
+    {
+      "id": "iris-live",
+      "kind": "capability-core",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-live",
+      "owns": [
+        "live recording, seek indexes and playback",
+        "HLS playlist generation and gateway"
+      ],
+      "optional_integrations": [
+        "nostr",
+        "hashtree"
+      ]
+    },
+    {
+      "id": "haps",
+      "kind": "capability-core",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/haps",
+      "depends_on": [
+        "nostr",
+        "hashtree",
+        "nostr-social-graph"
+      ],
+      "owns": [
+        "publisher-scoped packages and signed releases",
+        "audit policy, installation, updates and rollback"
       ]
     },
     {
@@ -153,7 +220,9 @@
       "kind": "shared-integration",
       "repository": "https://github.com/mmalmi/iris-kit",
       "owns": [
-        "shared web integration and UI packages"
+        "shared sign-in, account switching and UI",
+        "wallet bridge and app integration",
+        "web runtime and release tools"
       ]
     },
     {
@@ -183,17 +252,23 @@
   "products": [
     {
       "id": "iris-drive",
-      "repository": "https://github.com/mmalmi/iris-drive",
       "intended_capabilities": [
+        "nostr",
         "fips",
         "fips-tcp",
-        "hashtree"
-      ]
+        "nostr-pubsub",
+        "hashtree",
+        "nostr-social-graph",
+        "haps"
+      ],
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-drive",
+      "web_repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-drive-web"
     },
     {
       "id": "iris-chat",
       "repositories": [
         "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-chat",
+        "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-chat-rs",
         "https://github.com/irislib/iris-chat-rs"
       ],
       "intended_capabilities": [
@@ -203,7 +278,8 @@
         "nostr-pubsub",
         "nostr-double-ratchet",
         "hashtree",
-        "nostr-social-graph"
+        "nostr-social-graph",
+        "iris-calls"
       ]
     },
     {
@@ -214,12 +290,14 @@
         "nostr-double-ratchet",
         "hashtree",
         "nostr-social-graph",
-        "fips"
+        "fips",
+        "nostr-pubsub",
+        "cashu"
       ]
     },
     {
       "id": "nostr-vpn",
-      "repository": "https://github.com/mmalmi/nostr-vpn",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-vpn",
       "intended_capabilities": [
         "fips",
         "nostr-pubsub",
@@ -233,7 +311,8 @@
       "intended_capabilities": [
         "nostr",
         "fips",
-        "hashtree"
+        "hashtree",
+        "nostr-social-graph"
       ]
     },
     {
@@ -249,15 +328,146 @@
       "id": "iris-audio",
       "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-audio",
       "intended_capabilities": [
+        "nostr",
+        "hashtree",
+        "fips"
+      ]
+    },
+    {
+      "id": "iris-apps",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-apps",
+      "intended_capabilities": [
+        "nostr",
+        "hashtree"
+      ],
+      "previous_ids": [
+        "iris-sites"
+      ]
+    },
+    {
+      "id": "iris-login",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-kit/apps/login-bridge",
+      "intended_capabilities": [
+        "nostr",
+        "iris-kit"
+      ]
+    },
+    {
+      "id": "iris-meet",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-meet",
+      "intended_capabilities": [
+        "nostr",
+        "nostr-pubsub",
+        "fips",
+        "iris-calls"
+      ]
+    },
+    {
+      "id": "iris-graph",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-graph",
+      "intended_capabilities": [
+        "nostr",
+        "nostr-social-graph",
         "hashtree"
       ]
     },
     {
-      "id": "iris-sites",
-      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-sites",
+      "id": "iris-social",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-social",
+      "intended_capabilities": [
+        "nostr",
+        "nostr-pubsub",
+        "nostr-social-graph",
+        "hashtree",
+        "fips",
+        "cashu"
+      ]
+    },
+    {
+      "id": "iris-wallet",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-wallet",
+      "intended_capabilities": [
+        "cashu",
+        "nostr",
+        "iris-kit",
+        "nostr-social-graph"
+      ]
+    },
+    {
+      "id": "iris-video",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-video",
+      "intended_capabilities": [
+        "nostr",
+        "hashtree",
+        "iris-live",
+        "fips"
+      ]
+    },
+    {
+      "id": "iris-torrents",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-torrents",
+      "intended_capabilities": [
+        "nostr",
+        "nostr-social-graph",
+        "hashtree",
+        "fips"
+      ]
+    },
+    {
+      "id": "iris-games",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-games",
+      "intended_capabilities": [
+        "nostr",
+        "nostr-social-graph",
+        "fips",
+        "hashtree",
+        "haps",
+        "iris-calls",
+        "iris-live",
+        "nostr-pubsub"
+      ]
+    },
+    {
+      "id": "iris-calendar",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-calendar",
       "intended_capabilities": [
         "nostr",
         "hashtree"
+      ]
+    },
+    {
+      "id": "iris-boards",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-boards",
+      "intended_capabilities": [
+        "nostr",
+        "hashtree"
+      ]
+    },
+    {
+      "id": "iris-maps",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-maps",
+      "intended_capabilities": [
+        "nostr",
+        "hashtree"
+      ]
+    },
+    {
+      "id": "iris-app-store",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/haps",
+      "intended_capabilities": [
+        "haps"
+      ]
+    },
+    {
+      "id": "hashtree-cli",
+      "repository": "https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree/rust/crates/hashtree-cli",
+      "intended_capabilities": [
+        "nostr",
+        "fips",
+        "fips-tcp",
+        "nostr-pubsub",
+        "hashtree",
+        "cashu-service"
       ]
     }
   ],
@@ -275,7 +485,7 @@
     {
       "id": "nostr.pubsub/1",
       "owner": "nostr-pubsub",
-      "carrier": "fips adapter",
+      "carrier": "fips-tcp adapter",
       "purpose": "Real-time decentralized Nostr event pub/sub."
     },
     {
@@ -316,6 +526,23 @@
         "Hashtree blob routes"
       ],
       "purpose": "Resolve a signed release root, select a platform artifact, and verify its manifest and bytes transitively by CID."
+    },
+    {
+      "id": "hashtree.paid-blob/1",
+      "owner": "hashtree",
+      "carrier": "fips-tcp adapter",
+      "purpose": "Opt-in paid blob retrieval with a spending limit and hash verification."
+    },
+    {
+      "id": "haps.release.v1",
+      "owner": "haps",
+      "carrier": "nostr",
+      "purpose": "Signed package release identifying the publisher and exact Hashtree content."
+    },
+    {
+      "id": "iris-wallet-v1",
+      "owner": "iris-kit",
+      "purpose": "Cross-origin wallet requests for approved apps."
     }
   ],
   "same_host": {
@@ -361,7 +588,8 @@
       "partition-created events and verified blobs after rejoin",
       "idle process CPU and transit bandwidth after recovery",
       "released-artifact compatibility",
-      "product-owned outbound link preservation"
+      "product-owned outbound link preservation",
+      "anonymous public reads and private Drive blob non-disclosure"
     ]
   },
   "compatibility_policy": {

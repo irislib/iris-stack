@@ -7,9 +7,9 @@
     <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#171719" media="(prefers-color-scheme: dark)" />
     <title>Decentralize everything — Iris</title>
-    <meta name="description" content="Nostr identity, Bitcoin payments, open markets and search, private messaging, FIPS networking, and Hashtree storage. Technologies, alternatives, and apps." />
+    <meta name="description" content="Compare familiar services with Iris apps for messaging, calls, payments, search, storage, streaming and software distribution." />
     <meta property="og:title" content="Decentralize everything — Iris" />
-    <meta property="og:description" content="Decentralized identity, payments, markets, private messaging, networking, and storage. Technologies, alternatives, and apps." />
+    <meta property="og:description" content="Compare familiar services with Iris apps for messaging, calls, payments, search, storage, streaming and software distribution." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://decentralize.iris.to/" />
     <meta name="twitter:card" content="summary" />
@@ -39,44 +39,22 @@
             <thead><tr><th scope="col">Use</th><th scope="col">Alternative to</th><th scope="col">Built with</th><th scope="col">Try it</th></tr></thead>
             <tbody>
               <tr class="identity">
-                <th scope="row"><div class="layer">Identity</div></th>
-                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>Email / phone number / Google / Apple sign-in</div></td>
-                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://github.com/nostr-protocol/nips">Nostr</a></div></td>
-                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://iris.to/">Iris</a></div></td>
+                <th scope="row"><div class="layer">Sign-in</div></th>
+                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>Email, phone or platform accounts</div></td>
+                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://github.com/nostr-protocol/nips">Nostr</a> + <a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-kit/packages/identity">Iris Kit</a></div></td>
+                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://login.iris.to/">Iris Login</a></div></td>
               </tr>
               <tr class="naming">
-                <th scope="row"><div class="layer">Naming</div></th>
-                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>DNS (name lookup)</div></td>
-                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-social-graph">Nostr lookups</a><p class="package-names"><a href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-social-graph">nostr-social-graph</a></p></div></td>
-                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://contacts.iris.to/">Iris Contacts</a></div></td>
+                <th scope="row"><div class="layer">Names &amp; contacts</div></th>
+                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>Central user directories</div></td>
+                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-social-graph">Nostr Social Graph</a></div></td>
+                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://contacts.iris.to/">Iris Contacts</a> · <a href="https://graph.iris.to/">Social Graph</a></div></td>
               </tr>
               <tr class="payments">
                 <th scope="row"><div class="layer">Payments</div></th>
-                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>Banks, credit cards &amp; payment processors</div></td>
+                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>Cards and payment processors</div></td>
                 <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://github.com/bitcoin/bitcoin">Bitcoin</a> · <a class="protocol" href="https://github.com/lightning/bolts">Lightning</a> · <a class="protocol" href="https://github.com/cashubtc/nuts">Cashu</a></div></td>
-                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div>
-                  <div><a href="https://iris.to/wallet">Iris</a> · Cashu wallet</div>
-                  <div><a href="https://market.iris.to/">Iris Market</a> · order payments</div>
-                  <div><a href="https://nostrvpn.org/">Nostr VPN</a> · pay for bandwidth</div>
-                </div></td>
-              </tr>
-              <tr class="storage">
-                <th scope="row"><div class="layer">File storage</div></th>
-                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>Dropbox / Google Drive</div></td>
-                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree">Hashtree</a></div></td>
-                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://getdrive.iris.to/">Iris Drive</a></div></td>
-              </tr>
-              <tr class="networking">
-                <th scope="row"><div class="layer">Networking</div></th>
-                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>Tailscale</div></td>
-                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/fips">FIPS</a></div></td>
-                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://nostrvpn.org/">Nostr VPN</a></div></td>
-              </tr>
-              <tr class="markets">
-                <th scope="row"><div class="layer">Listings, search &amp; markets</div></th>
-                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>Centralized social media, public messaging, marketplaces, gig platforms &amp; search indexes</div></td>
-                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://github.com/nostr-protocol/nips">Nostr</a> + <a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree/rust/crates/hashtree-index">Hashtree indexes</a><p class="package-names"><a href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree/rust/crates/hashtree-nostr">hashtree-nostr</a> · <a href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree/rust/crates/hashtree-index">hashtree-index</a></p></div></td>
-                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://market.iris.to/">Iris Market</a> · deliveries &amp; gigs</div></td>
+                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://wallet.iris.to/">Iris Wallet</a></div></td>
               </tr>
               <tr class="messaging">
                 <th scope="row"><div class="layer">Private messaging</div></th>
@@ -84,16 +62,58 @@
                 <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-double-ratchet">Nostr Double Ratchet</a></div></td>
                 <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://irischat.org/">Iris Chat</a></div></td>
               </tr>
+              <tr class="messaging calls">
+                <th scope="row"><div class="layer">Voice &amp; video calls</div></th>
+                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>Zoom or Google Meet</div></td>
+                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-calls">Iris Calls</a> + <a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/fips">FIPS</a></div></td>
+                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://meet.iris.to/">Iris Meet</a> · <a href="https://irischat.org/">Iris Chat</a></div></td>
+              </tr>
+              <tr class="markets feeds">
+                <th scope="row"><div class="layer">Feeds &amp; search</div></th>
+                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>Centralized social networks</div></td>
+                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/nostr-pubsub">Nostr PubSub</a> + <a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree/rust/crates/hashtree-index">Hashtree indexes</a><p class="package-names"><a href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree/rust/crates/hashtree-nostr">hashtree-nostr</a> · <a href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree/rust/crates/hashtree-index">hashtree-index</a></p></div></td>
+                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://social.iris.to/">Iris Social</a></div></td>
+              </tr>
+              <tr class="markets">
+                <th scope="row"><div class="layer">Goods &amp; services</div></th>
+                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>Marketplaces and gig platforms</div></td>
+                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://github.com/nostr-protocol/nips">Nostr</a> + optional <a class="protocol" href="https://github.com/cashubtc/nuts">Cashu</a></div></td>
+                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://market.iris.to/">Iris Market</a> · prototype</div></td>
+              </tr>
+              <tr class="networking">
+                <th scope="row"><div class="layer">Private networks</div></th>
+                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>Tailscale</div></td>
+                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/fips">FIPS</a></div></td>
+                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://nostrvpn.org/">Nostr VPN</a> · optional paid exits</div></td>
+              </tr>
+              <tr class="storage">
+                <th scope="row"><div class="layer">File sync</div></th>
+                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>Dropbox or Google Drive</div></td>
+                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree">Hashtree</a> + <a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/fips">FIPS</a></div></td>
+                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://irisdrive.org/">Iris Drive</a></div></td>
+              </tr>
               <tr class="storage">
                 <th scope="row"><div class="layer">Content delivery</div></th>
                 <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>Cloudflare CDN</div></td>
                 <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree">Hashtree</a></div></td>
-                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://hashtree.cc/">Hashtree</a></div></td>
+                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://hashtree.cc/">Hashtree</a> · <a href="https://torrents.iris.to/">Iris Torrents</a></div></td>
               </tr>
-              <tr class="storage">
+              <tr class="storage live">
+                <th scope="row"><div class="layer">Live streaming</div></th>
+                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>YouTube Live or Twitch</div></td>
+                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-live">Iris Live</a> + <a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree">Hashtree</a></div></td>
+                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://video.iris.to/">Iris Video</a> · <a href="https://games.iris.to/">Iris Games</a></div></td>
+              </tr>
+              <tr class="storage apps">
+                <th scope="row"><div class="layer">Apps &amp; games</div></th>
+                <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>Platform app stores</div></td>
+                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/haps">Haps</a> + <a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree">Hashtree</a></div></td>
+                <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://appstore.iris.to/">Iris App Store</a> · <a href="https://games.iris.to/">Iris Games</a></div></td>
+              </tr>
+              <tr class="storage git">
                 <th scope="row"><div class="layer">Git hosting</div></th>
                 <td class="familiar"><span class="mobile-label" aria-hidden="true">Alternative to</span><div>GitHub</div></td>
-                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree/rust/crates/git-remote-htree">Hashtree Git</a></div></td>
+                <td><span class="mobile-label" aria-hidden="true">Built with</span><div><a class="protocol" href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/hashtree/rust/crates/git-remote-htree">Hashtree Git</a> + <a class="protocol" href="https://github.com/nostr-protocol/nips/blob/master/34.md">NIP-34</a></div></td>
                 <td class="app"><span class="mobile-label" aria-hidden="true">Try it</span><div><a href="https://git.iris.to/about.html">Iris Git</a></div></td>
               </tr>
             </tbody>
@@ -101,7 +121,7 @@
         </section>
       </main>
 
-      <footer><a href="https://apps.iris.to/">All Iris apps <span aria-hidden="true">↗</span></a><a href="https://github.com/irislib/iris-stack">Source <span aria-hidden="true">↗</span></a></footer>
+      <footer><a href="https://apps.iris.to/">All Iris apps <span aria-hidden="true">↗</span></a><a href="https://git.iris.to/#/npub1xdhnr9mrv47kkrn95k6cwecearydeh8e895990n3acntwvmgk2dsdeeycm/iris-stack">Source <span aria-hidden="true">↗</span></a></footer>
     </div>
   </body>
 </html>

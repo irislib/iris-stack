@@ -33,6 +33,12 @@
   --row-color: light-dark(#2d7c61, #78c5aa);
 }
 
+.calls { --symbol: url("./assets/calls.svg"); }
+.feeds { --symbol: url("./assets/feeds.svg"); }
+.live { --symbol: url("./assets/live.svg"); }
+.apps { --symbol: url("./assets/apps.svg"); }
+.git { --symbol: url("./assets/git.svg"); }
+
 .layer {
   --icon-size: 2.5rem;
   position: relative;

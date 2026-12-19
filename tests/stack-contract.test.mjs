@@ -56,11 +56,26 @@ test('machine-readable product composition matches the exercised integrations', 
   }
 });
 
+test('the guide links every mapped product and its capabilities have owners', () => {
+  const index = guide.split('## 9. Products\n')[1].split('### 9.1')[0];
+  const components = new Set(stack.components.map(({ id }) => id));
+  for (const product of stack.products) {
+    const sources = product.repositories ?? [product.repository];
+    assert(sources.some((url) => index.includes(`](${url})`)), `missing source for ${product.id}`);
+    for (const id of product.intended_capabilities) {
+      assert(components.has(id), `unknown capability ${id} in ${product.id}`);
+    }
+  }
+  for (const { id, owner } of stack.contracts) {
+    assert(components.has(owner), `unknown owner ${owner} for ${id}`);
+  }
+});
+
 test('the public guide links products without leaking private workspace details', () => {
   for (const url of [
     'https://irischat.org/',
     'https://chat.iris.to/',
-    'https://getdrive.iris.to/',
+    'https://irisdrive.org/',
     'https://drive.iris.to/',
     'https://nostrvpn.org/',
     'https://git.iris.to/',

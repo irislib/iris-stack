@@ -60,13 +60,13 @@ const productRows = guide.split('## 9. Products\n')[1]?.split('### 9.1')[0];
 if (!productRows) throw new Error('Expected the product index in the architecture guide');
 await writeFile(resolve(dist, 'llms.txt'), `# Iris Stack
 
-> Permissionless building blocks for identity, payments, listings and search, private messaging, networking, and storage.
+> How Iris apps combine identity, payments, search, private messaging and calls, networking and storage.
 
 ## Documentation
 
 - [Architecture guide](${origin}/docs/iris-stack.md): Capability boundaries, product composition, limitations, and repository links.
 - [Rendered guide](${origin}/): The same architecture as readable HTML.
-- [Historical status and testing](${origin}/docs/status-and-testing.md): Dated engineering snapshot and test ownership; use product documentation and registries for current releases.
+- [Integration status and testing](${origin}/docs/status-and-testing.md): What each repository tests and what the lab verifies.
 - [Integration lab](${origin}/docs/integration-lab.md): Released-artifact process tests.
 - [Ownership map](${origin}/stack.json): Machine-readable components, products, and contracts.
 - [Decentralize everything](https://decentralize.iris.to/): Capabilities and familiar alternatives.

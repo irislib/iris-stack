@@ -10,13 +10,18 @@ test('the overview is readable without JavaScript and links to documented capabi
   await expect(page.getByRole('columnheader')).toHaveText(['Use', 'Alternative to', 'Built with', 'Try it']);
   await expect(page.getByRole('row').filter({ hasText: 'WhatsApp, Signal & Telegram' }).getByRole('link', { name: 'Iris Chat' })).toBeVisible();
   await expect(page.getByText('hashtree-nostr · hashtree-index')).toBeVisible();
-  for (const destination of ['https://irischat.org/', 'https://market.iris.to/', 'https://nostrvpn.org/', 'https://hashtree.cc/', 'https://getdrive.iris.to/', 'https://apps.iris.to/', 'https://git.iris.to/about.html']) {
+  for (const destination of ['https://irischat.org/', 'https://market.iris.to/', 'https://nostrvpn.org/', 'https://hashtree.cc/', 'https://irisdrive.org/', 'https://apps.iris.to/', 'https://git.iris.to/about.html']) {
     await expect(page.locator(`a[href="${destination}"]`).first()).toBeVisible();
   }
   for (const link of await page.locator('.protocol, .package-names a').all()) {
     await expect(link).toHaveAttribute('href', /^https:\/\/(github\.com\/|git\.iris\.to\/#\/)/);
   }
   await expect(page.locator('.markets').getByRole('link', { name: 'hashtree-index', exact: true })).toHaveAttribute('href', /hashtree\/rust\/crates\/hashtree-index$/);
+  const apps = await page.locator('.app a').evaluateAll(links => links.map(link => link.getAttribute('href')));
+  const productIndex = await (await page.request.get('/llms.txt')).text();
+  for (const url of new Set(apps)) {
+    expect(productIndex, `missing overview app ${url}`).toContain(`](${url})`);
+  }
   await context.close();
 
   const guide = await browser.newPage();

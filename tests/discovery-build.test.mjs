@@ -12,7 +12,7 @@ test('the initial HTML contains the guide, navigation, and existing product page
   assert.match(html, /Free Internetworking Peering System/);
   assert.match(html, /id="hashtree-files-directories-and-routes"/);
   assert.match(html, /href="#nostr-identity-and-signed-events"/);
-  for (const url of ['https://irischat.org/', 'https://nostrvpn.org/', 'https://getdrive.iris.to/', 'https://getmarket.iris.to/', 'https://git.iris.to/about.html']) {
+  for (const url of ['https://irischat.org/', 'https://nostrvpn.org/', 'https://irisdrive.org/', 'https://getmarket.iris.to/', 'https://git.iris.to/about.html']) {
     assert(html.includes(url), `missing existing product page ${url}`);
   }
   assert.match(html, /class="table-cell-label"/);
