@@ -1,8 +1,9 @@
 # Iris Stack
 
-Iris apps use Nostr for identity and signed events, FIPS for encrypted
+Iris Stack is a set of open protocols and libraries for building peer-to-peer
+apps. Iris apps use Nostr for identity and signed events, FIPS for encrypted
 connections and Hashtree for storage and search. Each app controls access,
-chooses its peers and can run independently.
+chooses its peers and can run on its own.
 
 ## Documentation
 
